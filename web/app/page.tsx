@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { getRep, getReps, readJsonOptional } from "@/lib/data";
+import { getRep, getReps, getSkuImages, readJsonOptional } from "@/lib/data";
+import { Shelf } from "@/components/shelf/shelf";
+import { newPack, packs } from "@/components/shelf/items";
 import { getInsights } from "@/lib/insights";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PlacementCard, ShelfEdge, toLite } from "@/components/shared/plan-row";
+import { ShelfEdge } from "@/components/shared/plan-row";
 import { RepsTable } from "@/components/shared/reps-table";
 import { fmtKzt, fmtPct, fmtQty, plural } from "@/components/shared/format";
 
@@ -24,10 +26,8 @@ export default function Home() {
   const first = reps[0];
   const plan = getRep(first.rep_id);
   const newRows = plan ? [...plan.new].sort((a, b) => b.amount_kzt - a.amount_kzt) : [];
-  // На полке 5 ценников: 4 самых денежных и одна проба (если есть) — чтобы был виден и белый ценник.
-  const regular = newRows.filter((r) => !r.scout);
-  const scout = newRows.find((r) => r.scout);
-  const shelf = scout ? [...regular.slice(0, 4), scout] : regular.slice(0, 5);
+  const images = getSkuImages();
+  const heroShelf = packs(newRows.map((r) => newPack(r, images)));
 
   const newTotal = reps.reduce((s, r) => s + r.totals.new.amount_kzt, 0);
   const nOutlets = readJsonOptional<unknown[]>("outlets.json")?.length;
@@ -59,43 +59,55 @@ export default function Home() {
 
   return (
     <>
-      {/* ПЕРВАЯ СТРОКА: один ТП, один месяц, одна сумма */}
-      <section aria-labelledby="hero">
-        <h1 id="hero" className="flex flex-wrap items-baseline gap-x-4 leading-none">
-          <span className="text-[32px] font-medium sm:text-[52px]">{first.rep_name}, декабрь:</span>
-          <span className="font-display text-[60px] sm:text-[96px]">+{fmtKzt(first.totals.new.amount_kzt)}</span>
-        </h1>
-        <p className="mt-3 max-w-3xl text-base text-pretty text-muted-foreground sm:mt-4 sm:text-lg">
-          Столько принесут за месяц {newRows.length} {plural(newRows.length, ["новая постановка", "новые постановки", "новых постановок"])}{" "}
-          торгового представителя — каждая на своём ценнике с шансом продать партию.
-        </p>
-      </section>
-
-      {/* ПОЛКА: её ценники висят на кромке */}
-      {shelf.length > 0 ? (
-        <section aria-label={`Ценники ${first.rep_name}`} className="mt-8 sm:mt-10">
-          <ShelfEdge className="relative z-10 -mx-4 sm:mx-0" />
-          <ul className="-mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:scroll-pl-3 sm:px-3 lg:grid lg:grid-cols-5 lg:overflow-visible">
-            {shelf.map((r, i) => (
-              <li key={`${r.outlet_id}-${r.sku_id}`} className="w-[240px] shrink-0 snap-start lg:w-auto">
-                <PlacementCard row={toLite(r)} hang={i} />
-              </li>
-            ))}
-          </ul>
+      {/* HERO: магазин у дома, поверх — сумма Айгерим на ценнике */}
+      <section aria-labelledby="hero" className="bleed relative -mt-6 overflow-hidden bg-ink sm:-mt-10">
+        <picture>
+          <source media="(min-width: 640px)" srcSet="/img/scene/store_hero.webp" />
+          <img
+            src="/img/scene/store_hero-sm.webp"
+            alt="Магазин у дома в Алматы: полки с товаром, за окном горы и Кок-Тобе"
+            width={1344}
+            height={752}
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_40%]"
+          />
+        </picture>
+        <div className="hero-scrim absolute inset-0" aria-hidden />
+        <div className="relative mx-auto flex min-h-[320px] max-w-[1120px] flex-col justify-end px-4 pt-14 pb-7 sm:min-h-[440px] sm:pt-24 sm:px-6 sm:pb-10">
+          <h1 id="hero" className="flex flex-wrap items-end gap-x-4 gap-y-3 leading-none text-paper">
+            <span className="text-[30px] font-medium text-balance sm:text-[48px]">{first.rep_name}, декабрь:</span>
+            <span className="hero-tag font-display text-[52px] sm:text-[88px]">+{fmtKzt(first.totals.new.amount_kzt)}</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-base text-pretty text-paper/90 sm:text-lg">
+            Это {newRows.length} {plural(newRows.length, ["новая постановка", "новые постановки", "новых постановок"])} на месяц. Каждая стоит на полке ниже — достаньте любую пачку.
+          </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href={`/rep/${first.rep_id}/`}
-              className="inline-flex h-12 items-center rounded-[3px] bg-black px-6 font-medium text-white hover:bg-black/85"
+              className="btn-press inline-flex h-12 items-center rounded-[3px] bg-paper px-6 font-medium text-ink hover:bg-tag"
             >
               Весь план {first.rep_name}
             </Link>
             <Link
               href={`/supervisor/${first.supervisor_id}/`}
-              className="text-sm underline decoration-shelf underline-offset-4 hover:decoration-black"
+              className="text-sm text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper"
             >
               Сводка супервайзера {first.supervisor_id}
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* ПОЛКА АЙГЕРИМ: пачки «ставятся» при загрузке */}
+      {heroShelf.length > 0 ? (
+        <section aria-labelledby="shelf-title" className="mt-6 sm:mt-10">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="shelf-title" className="text-xl sm:text-2xl">
+              Полка {first.rep_name}
+            </h2>
+            <p className="text-sm text-muted-foreground">Нажмите на пачку: на обороте шанс, сумма и почему.</p>
+          </div>
+          <Shelf items={heroShelf} label={`Полка ${first.rep_name}: ${heroShelf.length} новых постановок`} drop eager />
         </section>
       ) : null}
 
