@@ -44,18 +44,23 @@ export function toLite(r: PlanRow, extra?: { rep_name?: string }): PlanRowLite {
 
 /** Точка чипом: «O2947 · сеть · Р01» (+ ТП, если строка из сводки супервайзера). */
 export function OutletChip({ row }: { row: PlanRowLite }) {
-  return (
+  const outlet = (
     <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground/75">
       <span className="font-medium text-foreground">{row.outlet_id}</span>
       <span aria-hidden>·</span>
       {row.outlet_type}
       <span aria-hidden>·</span>
       {row.district}
-      {row.rep_name ? (
-        <>
-          <span aria-hidden>·</span>ТП {row.rep_name}
-        </>
-      ) : null}
+    </span>
+  );
+  if (!row.rep_name) return outlet;
+  // ТП — отдельным чипом: на узком экране переносится строкой ниже, а не обрезается.
+  return (
+    <span className="inline-flex max-w-full flex-wrap gap-1">
+      {outlet}
+      <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
+        ТП {row.rep_name}
+      </span>
     </span>
   );
 }

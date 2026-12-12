@@ -1,13 +1,41 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Snowflake } from "lucide-react";
+import { ArrowRight, Search, Snowflake } from "lucide-react";
 import { getSupervisorRows, getSupervisors } from "@/lib/data";
+import type { PlanRow } from "@/lib/types";
 import { BackLink } from "@/components/shared/back-link";
 import { StatCard } from "@/components/shared/stat-card";
-import { PlacementCard, toLite } from "@/components/shared/plan-row";
-import { fmtKg, fmtKzt, fmtKztShort, fmtQty, fmtUnits, plural } from "@/components/shared/format";
+import { OutletChip, PlacementCard, toLite } from "@/components/shared/plan-row";
+import { fmtKg, fmtKzt, fmtKztShort, fmtPct, fmtQty, fmtUnits, plural } from "@/components/shared/format";
 import { TeamChart, type TeamBar } from "./team-chart";
+
+type DnsRow = PlanRow & { rep_id: string; rep_name: string; frozen_kzt: number };
+
+/**
+ * Топ строк «не продавать» по frozen_kzt по всей команде.
+ * frozen_kzt — стоимость минимальной партии, поэтому у одного товара десятки одинаковых сумм:
+ * берём по одной строке на товар (с разных ТП, если можно) и считаем, сколько ещё таких позиций.
+ */
+function topFrozen(rows: DnsRow[], n: number): { row: DnsRow; more: number }[] {
+  const sorted = [...rows].sort((a, b) => b.frozen_kzt - a.frozen_kzt);
+  const bySku = new Map<string, DnsRow[]>();
+  for (const r of sorted) {
+    const list = bySku.get(r.sku_id);
+    if (list) list.push(r);
+    else bySku.set(r.sku_id, [r]);
+  }
+  const usedReps = new Set<string>();
+  const out: { row: DnsRow; more: number }[] = [];
+  for (const list of bySku.values()) {
+    if (out.length === n) break;
+    const top = list[0].frozen_kzt;
+    const row = list.find((r) => r.frozen_kzt === top && !usedReps.has(r.rep_id)) ?? list[0];
+    usedReps.add(row.rep_id);
+    out.push({ row, more: list.length - 1 });
+  }
+  return out;
+}
 
 export const dynamicParams = false;
 
@@ -48,18 +76,24 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
   const { plans, newRows } = getSupervisorRows(id);
   const nOutlets = sv.reps.reduce((s, r) => s + (r.totals.outlets ?? 0), 0);
 
-  const topNew = [...newRows].sort((a, b) => b.amount_kzt - a.amount_kzt).slice(0, 5);
+  // Разведка — отдельный блок, в «топ постановок» она не попадает.
+  const scouts = newRows.filter((r) => r.scout).sort((a, b) => b.amount_kzt - a.amount_kzt);
+  const scoutPlus = scouts.reduce((s, r) => s + r.amount_kzt, 0);
+  const topNew = newRows
+    .filter((r) => !r.scout)
+    .sort((a, b) => b.amount_kzt - a.amount_kzt)
+    .slice(0, 5);
 
-  // Риск = сколько денег магазина зависнет, с учётом шанса, что партия не уйдёт.
   const hasRisk = newRows.some((r) => r.risk_kzt != null);
   const riskTotal = newRows.reduce((s, r) => s + (r.risk_kzt ?? 0), 0);
-  const expLoss = (r: (typeof newRows)[number]) => (r.risk_kzt ?? 0) * (1 - (r.p_ok ?? 0));
-  const topRisks = hasRisk
-    ? newRows
-        .filter((r) => expLoss(r) > 0)
-        .sort((a, b) => expLoss(b) - expLoss(a))
-        .slice(0, 5)
-    : [];
+
+  // «Где заморожены деньги»: строки do_not_sell всей команды; без frozen_kzt блок скрыт.
+  const dnsRows: DnsRow[] = plans.flatMap((p) =>
+    p.do_not_sell
+      .filter((r): r is PlanRow & { frozen_kzt: number } => r.frozen_kzt != null && r.frozen_kzt > 0)
+      .map((r) => ({ ...r, rep_id: p.rep_id, rep_name: p.rep_name })),
+  );
+  const frozenTop = topFrozen(dnsRows, 5);
 
   const bars: TeamBar[] = plans
     .map((p) => ({ rep_id: p.rep_id, name: p.rep_name, value: p.totals.new.amount_kzt, placements: p.new.length }))
@@ -182,23 +216,81 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
           </ul>
         </section>
 
-        {topRisks.length > 0 ? (
+        {frozenTop.length > 0 ? (
           <section className="min-w-0">
-            <h2 className="text-lg font-semibold sm:text-xl">Топ-5 рисков</h2>
+            <h2 className="text-lg font-semibold sm:text-xl">Где заморожены деньги</h2>
             <p className="mt-1 mb-4 flex gap-1.5 text-sm text-muted-foreground text-pretty">
-              <Snowflake className="mt-0.5 size-4 shrink-0 text-risk" aria-hidden />
-              <span>Где у магазина может зависнуть больше всего денег — сумма заморозки с учётом шанса, что партия не уйдёт.</span>
+              <Snowflake className="mt-0.5 size-4 shrink-0 text-stop" aria-hidden />
+              <span>Самые дорогие позиции «не продавать» по всей команде: товар не уходит, деньги магазина стоят на полке.</span>
             </p>
-            <ul className="space-y-4">
-              {topRisks.map((r) => (
-                <li key={`${r.rep_id}-${r.outlet_id}-${r.sku_id}`}>
-                  <PlacementCard row={toLite(r, { rep_name: r.rep_name })} />
+            <ul className="divide-y rounded-2xl bg-card px-4 shadow-card sm:px-6">
+              {frozenTop.map(({ row, more }) => (
+                <li key={`${row.rep_id}-${row.outlet_id}-${row.sku_id}`} className="flex min-w-0 flex-col gap-2 py-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-2">
+                      <div className="leading-snug font-semibold">{row.sku_name}</div>
+                      <OutletChip row={toLite(row, { rep_name: row.rep_name })} />
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="font-display text-lg font-semibold text-stop">{fmtKzt(row.frozen_kzt)}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">заморожено</div>
+                    </div>
+                  </div>
+                  <p className="text-sm text-foreground/85 text-pretty">{row.reason}</p>
+                  {more > 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Этот товар в «не продавать» ещё в {fmtQty(more)} {plural(more, ["точке", "точках", "точках"])} команды
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
       </div>
+
+      {scouts.length > 0 ? (
+        <section className="mt-8 min-w-0 rounded-2xl border-2 border-dashed border-foreground/25 p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <h2 className="flex items-start gap-2 text-lg font-semibold sm:text-xl">
+                <Search className="mt-1 size-5 shrink-0" aria-hidden />
+                <span>
+                  Разведка команды <span className="whitespace-nowrap">({fmtQty(scouts.length)} шт)</span>
+                </span>
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground text-pretty">
+                Пробные партии туда, где модель ещё не уверена. Нет дозаказа 3 недели — забираем, а результат в любом случае учит
+                модель. Если точки дозакажут — <span className="font-semibold text-money">+{fmtKzt(scoutPlus)}</span> в месяц.
+              </p>
+            </div>
+            <Link
+              href="/scout/"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-medium transition-colors duration-150 hover:bg-secondary/70"
+            >
+              Как работает разведка
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <ul className="mt-4 grid gap-x-6 sm:grid-cols-2">
+            {scouts.map((r) => (
+              <li
+                key={`${r.rep_id}-${r.outlet_id}-${r.sku_id}`}
+                className="flex min-w-0 items-start justify-between gap-4 border-t border-foreground/10 py-3"
+              >
+                <div className="min-w-0 space-y-1.5">
+                  <div className="text-sm leading-snug font-semibold">{r.sku_name}</div>
+                  <OutletChip row={toLite(r, { rep_name: r.rep_name })} />
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-sm font-semibold text-money">+{fmtKzt(r.amount_kzt)}</div>
+                  {r.p_ok != null ? <div className="mt-1 text-xs text-muted-foreground">шанс {fmtPct(r.p_ok)}</div> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }
