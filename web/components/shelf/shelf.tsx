@@ -120,7 +120,8 @@ function Pack({
       />
       {sticker ? (
         <span className="pack-sticker" aria-hidden>
-          {sticker}
+          {sticker.replace(/\s₸$/, "")}
+          <small>₸</small>
         </span>
       ) : null}
     </span>
