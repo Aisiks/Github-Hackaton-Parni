@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PlanRowCard, toLite } from "@/components/shared/plan-row";
+import { PlacementCard, toLite } from "@/components/shared/plan-row";
 import { fmtKzt, fmtPct } from "@/components/shared/format";
 import { Section, Stat } from "@/components/insights/bars";
 import { getModelQualityFull, getScoutGroups } from "@/lib/explore-data";
@@ -97,9 +97,9 @@ export default function ScoutPage() {
                         план ТП →
                       </Link>
                     </div>
-                    <div className="divide-y">
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
                       {g.rows.map((r) => (
-                        <PlanRowCard key={`${r.outlet_id}-${r.sku_id}`} row={toLite(r)} kind="new" />
+                        <PlacementCard key={`${r.outlet_id}-${r.sku_id}`} row={toLite(r)} />
                       ))}
                     </div>
                   </div>

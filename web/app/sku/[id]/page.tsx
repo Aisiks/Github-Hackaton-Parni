@@ -6,7 +6,7 @@ import { BackLink } from "@/components/shared/back-link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { fmtKzt, fmtPct, fmtQty } from "@/components/shared/format";
 import { BarList, Section, Tag } from "@/components/insights/bars";
-import { getSkuCategories, getSkus, ruDecimals } from "@/lib/insights";
+import { getSkuCategories, getSkus, ruDecimals } from "@/lib/explore-data";
 
 export const dynamicParams = false;
 

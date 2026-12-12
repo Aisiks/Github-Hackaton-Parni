@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { BackLink } from "@/components/shared/back-link";
-import { PlanRowCard, toLite } from "@/components/shared/plan-row";
+import { PlacementCard, toLite } from "@/components/shared/plan-row";
 import { fmtKzt, fmtKztShort, fmtQty, fmtUnits } from "@/components/shared/format";
 import { Section, Stat, Tag } from "@/components/insights/bars";
-import { getOutlet, getOutletPlan, getOutlets, getRepName } from "@/lib/insights";
+import { getOutlet, getOutletPlan, getOutlets, getRepName } from "@/lib/explore-data";
 
 export const dynamicParams = false;
 
@@ -100,9 +100,9 @@ export default async function OutletPage({ params }: PageProps<"/outlet/[id]">) 
 
         {plan.new.length > 0 ? (
           <Section title="Что предлагаем поставить" lead="Из плана ТП на месяц: прогноз продаж, шанс продать партию и риск в тенге.">
-            <div className="divide-y">
+            <div className="grid gap-3 sm:grid-cols-2">
               {plan.new.map((r) => (
-                <PlanRowCard key={r.sku_id} row={toLite(r)} kind="new" />
+                <PlacementCard key={r.sku_id} row={toLite(r)} />
               ))}
             </div>
           </Section>
