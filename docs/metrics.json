@@ -237,5 +237,24 @@
    "2-4": 0.12,
    ">4": 0.03
   }
+ },
+ "stability": {
+  "changed_share": 0.28,
+  "moved_2plus_share": 0.028,
+  "outlets_any_change_share": 0.985,
+  "by_reason": {
+   "новая точка: мало истории": {
+    "n": 10058,
+    "changed_share": 0.512
+   },
+   "обычная пара": {
+    "n": 102624,
+    "changed_share": 0.251
+   },
+   "товар появился в точке в ноябре": {
+    "n": 1518,
+    "changed_share": 0.727
+   }
+  }
  }
 }
