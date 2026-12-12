@@ -44,6 +44,8 @@ export type PlanRow = {
   risk_kzt?: number;
   /** v1, только new: слот-разведка */
   scout?: boolean;
+  /** v1, только do_not_sell: сколько денег магазина заморожено/заморозится (стоимость мин. партии) */
+  frozen_kzt?: number;
 };
 
 /** rep_<rep_id>.json */
