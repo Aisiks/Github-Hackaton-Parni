@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Snowflake } from "lucide-react";
 import { getSupervisorRows, getSupervisors } from "@/lib/data";
-import { PageHeader } from "@/components/shared/page-header";
 import { BackLink } from "@/components/shared/back-link";
-import { TotalsStrip } from "@/components/shared/totals-strip";
-import { PlanRowCard, toLite } from "@/components/shared/plan-row";
-import { fmtKzt, fmtKztShort } from "@/components/shared/format";
+import { StatCard } from "@/components/shared/stat-card";
+import { PlacementCard, toLite } from "@/components/shared/plan-row";
+import { fmtKg, fmtKzt, fmtKztShort, fmtQty, fmtUnits, plural } from "@/components/shared/format";
+import { TeamChart, type TeamBar } from "./team-chart";
 
 export const dynamicParams = false;
 
@@ -19,12 +20,22 @@ export async function generateMetadata({ params }: PageProps<"/supervisor/[id]">
   return { title: `Супервайзер ${id} · Полка` };
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Card({
+  title,
+  hint,
+  children,
+  className = "",
+}: {
+  title: string;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section className="rounded-xl border p-4">
-      <h2 className="font-semibold">{title}</h2>
-      {hint ? <p className="mt-0.5 text-sm text-muted-foreground text-pretty">{hint}</p> : null}
-      <div className="mt-2">{children}</div>
+    <section className={`min-w-0 rounded-2xl bg-card p-4 shadow-card sm:p-6 ${className}`}>
+      <h2 className="text-lg font-semibold sm:text-xl">{title}</h2>
+      {hint ? <p className="mt-1 text-sm text-muted-foreground text-pretty">{hint}</p> : null}
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -41,6 +52,7 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
 
   // Риск = сколько денег магазина зависнет, с учётом шанса, что партия не уйдёт.
   const hasRisk = newRows.some((r) => r.risk_kzt != null);
+  const riskTotal = newRows.reduce((s, r) => s + (r.risk_kzt ?? 0), 0);
   const expLoss = (r: (typeof newRows)[number]) => (r.risk_kzt ?? 0) * (1 - (r.p_ok ?? 0));
   const topRisks = hasRisk
     ? newRows
@@ -49,97 +61,142 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
         .slice(0, 5)
     : [];
 
-  const team = plans
+  const bars: TeamBar[] = plans
+    .map((p) => ({ rep_id: p.rep_id, name: p.rep_name, value: p.totals.new.amount_kzt, placements: p.new.length }))
+    .sort((a, b) => b.value - a.value);
+
+  // Замороженные деньги по «не продавать»; пока нет frozen_kzt — сортируем по числу позиций.
+  const hasFrozen = plans.some((p) => p.do_not_sell.some((r) => r.frozen_kzt != null));
+  const frozen = plans
     .map((p) => ({
       rep_id: p.rep_id,
       rep_name: p.rep_name,
-      newKzt: p.totals.new.amount_kzt,
-      currentKzt: p.totals.current.amount_kzt,
-      dns: p.totals.do_not_sell_count,
-      scouts: p.new.filter((r) => r.scout).length,
+      kzt: p.do_not_sell.reduce((s, r) => s + (r.frozen_kzt ?? 0), 0),
+      count: p.totals.do_not_sell_count,
     }))
-    .sort((a, b) => b.newKzt - a.newKzt);
-
-  const byDead = [...team].sort((a, b) => b.dns - a.dns);
-  const maxDead = Math.max(1, ...byDead.map((r) => r.dns));
+    .sort((a, b) => (hasFrozen ? b.kzt - a.kzt : b.count - a.count));
+  const frozenTotal = frozen.reduce((s, r) => s + r.kzt, 0);
+  const frozenMax = Math.max(1, ...frozen.map((r) => (hasFrozen ? r.kzt : r.count)));
 
   return (
     <>
       <BackLink href="/supervisor/">Все супервайзеры</BackLink>
-      <PageHeader
-        eyebrow="Супервайзер"
-        title={sv.supervisor_id}
-        subtitle={`${sv.reps.length} ТП${nOutlets ? ` · ${nOutlets} точек` : ""} · план на месяц по всей команде`}
-      />
+      <div className="mb-6">
+        <div className="text-sm text-muted-foreground">
+          Супервайзер · {sv.reps.length} ТП{nOutlets ? ` · ${nOutlets} точек` : ""}
+        </div>
+        <h1 className="mt-1 text-3xl font-semibold sm:text-4xl">{sv.supervisor_id}</h1>
+      </div>
 
-      <TotalsStrip newAmt={sv.new} current={sv.current} doNotSellCount={sv.do_not_sell_count} />
+      <section className="grid gap-4 lg:grid-cols-3" aria-label="Итоги команды">
+        <div className="flex flex-col justify-center rounded-3xl bg-card p-6 shadow-card sm:p-8 lg:col-span-2">
+          <div className="text-sm font-medium text-muted-foreground">Команда добавит новыми постановками</div>
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="font-display text-[44px] leading-none font-bold tracking-tight text-money sm:text-6xl">
+              +{fmtKztShort(sv.new.amount_kzt)}
+            </span>
+            <span className="font-display text-lg font-medium text-foreground/70 sm:text-2xl">за месяц</span>
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground sm:text-base">
+            {newRows.length} {plural(newRows.length, ["постановка", "постановки", "постановок"])} ·{" "}
+            {fmtUnits(sv.new.units)} · {fmtKg(sv.new.kg)}
+            {hasRisk ? ` · худший случай заморозки ${fmtKztShort(riskTotal)}` : ""}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
+          <StatCard
+            label="Берут сейчас"
+            value={fmtKztShort(sv.current.amount_kzt)}
+            detail={`${fmtUnits(sv.current.units)} в месяц`}
+          />
+          <StatCard
+            label="Не продавать"
+            tone="stop"
+            value={`${fmtQty(sv.do_not_sell_count)} ${plural(sv.do_not_sell_count, ["позиция", "позиции", "позиций"])}`}
+            detail={hasFrozen ? `${fmtKztShort(frozenTotal)} под заморозкой` : "точки, где товар не уходит"}
+          />
+        </div>
+      </section>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Section title="Команда" hint="Сколько каждый ТП добавит новыми постановками.">
-          <ul className="divide-y">
-            {team.map((r) => (
-              <li key={r.rep_id}>
-                <Link href={`/rep/${r.rep_id}/`} className="flex items-center justify-between gap-3 py-2.5 hover:bg-muted/50">
-                  <div className="min-w-0">
-                    <div className="font-medium">{r.rep_name}</div>
-                    <div className="text-xs text-muted-foreground tabular-nums">
-                      сейчас {fmtKztShort(r.currentKzt)} · не продавать {r.dns}
-                      {r.scouts ? ` · разведка ${r.scouts}` : ""}
-                    </div>
-                  </div>
-                  <div className="shrink-0 font-semibold tabular-nums text-emerald-700">+{fmtKztShort(r.newKzt)}</div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <Card title="+₸ по ТП" hint="Сколько каждый добавит новыми постановками за месяц. Нажмите на столбик — откроется план.">
+          <TeamChart data={bars} />
+          <table className="sr-only">
+            <caption>Новые постановки по ТП, ₸ в месяц</caption>
+            <tbody>
+              {bars.map((b) => (
+                <tr key={b.rep_id}>
+                  <th scope="row">
+                    <Link href={`/rep/${b.rep_id}/`}>{b.name}</Link>
+                  </th>
+                  <td>{fmtKzt(b.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
 
-        <Section
-          title="У кого больше всего «мёртвого» товара"
-          hint="Позиции «не продавать»: лежат без движения, не продаются или ставить их не стоит."
+        <Card
+          title={hasFrozen ? "У кого больше всего замороженных денег" : "У кого больше всего «мёртвого» товара"}
+          hint="Позиции «не продавать»: товар стоит без движения, деньги магазина в нём заморожены."
         >
-          <ul className="space-y-2.5">
-            {byDead.map((r) => (
-              <li key={r.rep_id}>
-                <Link href={`/rep/${r.rep_id}/`} className="block hover:opacity-80">
-                  <div className="flex justify-between text-sm">
-                    <span>{r.rep_name}</span>
-                    <span className="font-medium tabular-nums">{r.dns}</span>
-                  </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-red-400" style={{ width: `${(r.dns / maxDead) * 100}%` }} />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
+          <ol>
+            {frozen.map((r) => {
+              const v = hasFrozen ? r.kzt : r.count;
+              return (
+                <li key={r.rep_id}>
+                  <Link
+                    href={`/rep/${r.rep_id}/`}
+                    className="-mx-2 grid h-11 grid-cols-[88px_1fr_auto] items-center gap-3 rounded-xl px-2 transition-colors duration-150 hover:bg-secondary"
+                  >
+                    <span className="min-w-0 leading-tight">
+                      <span className="block truncate text-sm font-medium">{r.rep_name}</span>
+                      {hasFrozen ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {fmtQty(r.count)} {plural(r.count, ["позиция", "позиции", "позиций"])}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="h-2 rounded-full bg-stop-soft" aria-hidden>
+                      <span className="block h-full rounded-full bg-stop" style={{ width: `${(v / frozenMax) * 100}%` }} />
+                    </span>
+                    <span className="text-right text-sm font-semibold">{hasFrozen ? fmtKztShort(r.kzt) : r.count}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      </div>
 
-        <Section title="Топ-5 постановок" hint="Самые денежные новые постановки команды.">
-          <ul className="divide-y">
+      <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-4">
+        <section className="min-w-0">
+          <h2 className="text-lg font-semibold sm:text-xl">Топ-5 постановок</h2>
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">Самые денежные новые постановки команды.</p>
+          <ul className="space-y-4">
             {topNew.map((r) => (
               <li key={`${r.rep_id}-${r.outlet_id}-${r.sku_id}`}>
-                <PlanRowCard row={toLite(r, { rep_name: r.rep_name })} kind="new" />
+                <PlacementCard row={toLite(r, { rep_name: r.rep_name })} />
               </li>
             ))}
           </ul>
-        </Section>
+        </section>
 
         {topRisks.length > 0 ? (
-          <Section
-            title="Топ-5 рисков"
-            hint={`Постановки, где у магазина может зависнуть больше всего денег (риск заморозки с учётом шанса продать). Всего под риском в плане команды: ${fmtKzt(
-              newRows.reduce((s, r) => s + (r.risk_kzt ?? 0), 0),
-            )}.`}
-          >
-            <ul className="divide-y">
+          <section className="min-w-0">
+            <h2 className="text-lg font-semibold sm:text-xl">Топ-5 рисков</h2>
+            <p className="mt-1 mb-4 flex gap-1.5 text-sm text-muted-foreground text-pretty">
+              <Snowflake className="mt-0.5 size-4 shrink-0 text-risk" aria-hidden />
+              <span>Где у магазина может зависнуть больше всего денег — сумма заморозки с учётом шанса, что партия не уйдёт.</span>
+            </p>
+            <ul className="space-y-4">
               {topRisks.map((r) => (
                 <li key={`${r.rep_id}-${r.outlet_id}-${r.sku_id}`}>
-                  <PlanRowCard row={toLite(r, { rep_name: r.rep_name })} kind="new" />
+                  <PlacementCard row={toLite(r, { rep_name: r.rep_name })} />
                 </li>
               ))}
             </ul>
-          </Section>
+          </section>
         ) : null}
       </div>
     </>

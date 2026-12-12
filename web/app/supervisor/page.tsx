@@ -12,32 +12,30 @@ export default function SupervisorsPage() {
     <>
       <PageHeader title="Супервайзеры" subtitle="Сводка по команде: сумма плана, лучшие постановки, риски и «мёртвый» товар." />
       {svs.length === 0 ? (
-        <EmptyState title="Нет данных">Запустите python pipeline/run.py</EmptyState>
+        <EmptyState title="Нет данных">JSON в web/public/data ещё не выгружены.</EmptyState>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {svs.map((sv) => (
-            <li key={sv.supervisor_id}>
+            <li key={sv.supervisor_id} className="min-w-0">
               <Link
                 href={`/supervisor/${sv.supervisor_id}/`}
-                className="block rounded-xl border bg-card p-4 transition-colors duration-150 hover:border-foreground/30 hover:bg-muted/50"
+                className="block h-full rounded-2xl bg-card p-6 shadow-card transition-shadow duration-150 hover:shadow-lift"
               >
                 <div className="flex items-baseline justify-between">
-                  <span className="text-base font-semibold">{sv.supervisor_id}</span>
+                  <span className="font-display text-xl font-semibold">{sv.supervisor_id}</span>
                   <span className="text-xs text-muted-foreground">{sv.reps.length} ТП</span>
                 </div>
                 <div className="mt-1 truncate text-sm text-muted-foreground">{sv.reps.map((r) => r.rep_name).join(", ")}</div>
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Поставить</dt>
-                    <dd className="font-medium tabular-nums text-emerald-700">+{fmtKztShort(sv.new.amount_kzt)}</dd>
-                  </div>
+                <div className="mt-4 font-display text-3xl font-semibold text-money">+{fmtKztShort(sv.new.amount_kzt)}</div>
+                <div className="text-xs text-muted-foreground">новыми постановками за месяц</div>
+                <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-4 text-sm">
                   <div>
                     <dt className="text-xs text-muted-foreground">Сейчас</dt>
-                    <dd className="font-medium tabular-nums">{fmtKztShort(sv.current.amount_kzt)}</dd>
+                    <dd className="font-medium">{fmtKztShort(sv.current.amount_kzt)}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">Не продавать</dt>
-                    <dd className="font-medium tabular-nums">{sv.do_not_sell_count}</dd>
+                    <dd className="font-medium text-stop">{sv.do_not_sell_count}</dd>
                   </div>
                 </dl>
               </Link>
