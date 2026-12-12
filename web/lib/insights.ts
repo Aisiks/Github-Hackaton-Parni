@@ -85,6 +85,62 @@ export function getRepName(repId: string): string | null {
   return repNames!.get(repId) ?? null;
 }
 
+// ---------------------------------------------------------------- районы (схема: координат в данных нет)
+export type DistrictStat = {
+  district: string;
+  n: number;
+  /** «город» / «пригород» / … — самое частое */
+  locality: string;
+  top_type: string;
+  /** самая частая аудитория и доля точек с ней */
+  top_profile: { tag: string; share: number } | null;
+  new_kzt: number;
+  new_count: number;
+  current_kzt: number;
+  dns_count: number;
+  frozen_kzt: number;
+};
+
+function mode(values: string[]): [string, number] | null {
+  const m = new Map<string, number>();
+  for (const v of values) m.set(v, (m.get(v) ?? 0) + 1);
+  let best: [string, number] | null = null;
+  for (const e of m) if (!best || e[1] > best[1]) best = e;
+  return best;
+}
+
+export function getDistrictStats(): DistrictStat[] {
+  const by = new Map<string, Outlet[]>();
+  for (const o of getOutlets()) by.set(o.district, [...(by.get(o.district) ?? []), o]);
+  return [...by.entries()]
+    .map(([district, list]) => {
+      const s: DistrictStat = {
+        district,
+        n: list.length,
+        locality: mode(list.map((o) => o.locality))?.[0] ?? "",
+        top_type: mode(list.map((o) => o.type))?.[0] ?? "",
+        top_profile: null,
+        new_kzt: 0,
+        new_count: 0,
+        current_kzt: 0,
+        dns_count: 0,
+        frozen_kzt: 0,
+      };
+      const prof = mode(list.flatMap((o) => o.profile));
+      if (prof) s.top_profile = { tag: prof[0], share: prof[1] / list.length };
+      for (const o of list) {
+        const p = getOutletPlan(o.outlet_id);
+        s.new_count += p.new.length;
+        s.new_kzt += p.new.reduce((a, r) => a + r.amount_kzt, 0);
+        s.current_kzt += p.current.reduce((a, r) => a + r.amount_kzt, 0);
+        s.dns_count += p.do_not_sell.length;
+        s.frozen_kzt += p.do_not_sell.reduce((a, r) => a + (r.frozen_kzt ?? 0), 0);
+      }
+      return s;
+    })
+    .sort((a, b) => a.district.localeCompare(b.district, "ru", { numeric: true }));
+}
+
 // ---------------------------------------------------------------- разведка
 export type ScoutGroup = RepName & { rows: PlanRow[]; total_new: number };
 

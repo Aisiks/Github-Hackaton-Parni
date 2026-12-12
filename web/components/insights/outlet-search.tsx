@@ -2,27 +2,46 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import type { DistrictStat } from "@/lib/insights";
+import { DistrictMap } from "./district-map";
 
 /** [outlet_id, type, district, rep_name, profile] — компактно, чтобы 3000 точек не раздували страницу. */
 export type OutletLite = [string, string, string, string, string[]];
 
 const LIMIT = 60;
 
-export function OutletSearch({ outlets, types }: { outlets: OutletLite[]; types: string[] }) {
+export function OutletSearch({ outlets, types, districts }: { outlets: OutletLite[]; types: string[]; districts: DistrictStat[] }) {
   const [q, setQ] = useState("");
   const [type, setType] = useState<string | null>(null);
+  const [district, setDistrict] = useState<string | null>(null);
 
   const found = useMemo(() => {
     const s = q.trim().toLowerCase();
     return outlets.filter(
       ([id, t, d, rep, prof]) =>
         (!type || t === type) &&
+        (!district || d === district) &&
         (!s || id.toLowerCase().includes(s) || d.toLowerCase().includes(s) || rep.toLowerCase().includes(s) || prof.some((p) => p.includes(s))),
     );
-  }, [outlets, q, type]);
+  }, [outlets, q, type, district]);
 
   return (
     <div>
+      {districts.length > 0 ? (
+        <div className="mb-5">
+          <DistrictMap districts={districts} selected={district} onSelect={setDistrict} />
+        </div>
+      ) : null}
+      {district ? (
+        <div className="mb-2 flex items-center gap-2 text-sm">
+          <span>
+            Район <span className="font-semibold">{district}</span>
+          </span>
+          <button type="button" onClick={() => setDistrict(null)} className="text-xs text-primary underline underline-offset-2">
+            сбросить
+          </button>
+        </div>
+      ) : null}
       <input
         type="search"
         value={q}

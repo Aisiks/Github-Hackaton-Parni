@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OutletSearch, type OutletLite } from "@/components/insights/outlet-search";
-import { getOutlets, getRepName } from "@/lib/insights";
+import { getDistrictStats, getOutlets, getRepName } from "@/lib/insights";
 
 export const metadata: Metadata = { title: "Точки · Полка" };
 
@@ -27,7 +27,7 @@ export default function OutletsPage() {
         title="Паспорт точки"
         subtitle={`${outlets.length} точек. Кто сюда ходит, что берёт, что предложить и что убрать.`}
       />
-      <OutletSearch outlets={lite} types={types} />
+      <OutletSearch outlets={lite} types={types} districts={getDistrictStats()} />
     </>
   );
 }
