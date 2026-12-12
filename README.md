@@ -2,12 +2,13 @@
 
 ## Запуск (одна команда)
 ```bash
-pip install pandas numpy scipy scikit-learn
+pip install pandas numpy scipy scikit-learn lightgbm
 # положить CSV кейса в data/
-python pipeline/run.py
+python pipeline/run.py          # ~45 сек → submission/ + web/public/data/
+python pipeline/evaluate.py     # ~50 сек → docs/metrics.json (честная оценка на val, для method.md и сайта)
 ```
 Результат: `submission/` (categories.csv, forecast.csv, plan.csv) и `web/public/data/*.json` для сайта.
-Путь к данным задаётся в одном месте — `DATA` в `pipeline/run.py`. Seed фиксирован. Время — ~5 секунд.
+Путь к данным задаётся в одном месте — `DATA` в `pipeline/run.py`. Seed фиксирован, n_jobs=2 — повторный запуск даёт тот же ответ.
 
 ## Сайт
 ```bash

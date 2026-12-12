@@ -27,9 +27,12 @@
   "bias_by_type":  {"киоск": 1.24, ...} }
 ```
 
-## Будет добавлено (v1, не ломает старое)
-- `Row.p_ok` — шанс, что партия уйдёт за 2 месяца; `Row.risk_kzt` — сколько денег магазина заморозим, если не уйдёт; `Row.scout: bool` — слот-разведка.
-- `outlets.json` — паспорт точки: `{outlet_id, type, district, locality, area_m2, profile: ["школа рядом", ...], top_skus: [...]}`.
-- `categories_<sku_id>.json` — категории товара: `{label, phrase, n_outlets, median_units, example_outlet}`.
-- `supervisors.json` — сводка SV: сумма по ТП, топ-постановки, топ-риски.
-- `districts.json` — портрет района для карты.
+## v1 — уже генерируется
+- `Row` дополнительно: `group`; у строк `new`: `p_ok` (шанс продать партию за 2 мес, 0–1), `risk_kzt` (сколько денег магазина заморозим, если не уйдёт), `scout` (true = слот-разведка).
+- `reps.json` → `totals.outlets` (число точек ТП).
+- `supervisors.json`: `[{supervisor_id, reps:[...], totals, top_new:[Row ×5], top_risks:[{rep_id, rep_name, do_not_sell_count}]}]`
+- `outlets.json`: `[{outlet_id, type, district, locality, area_m2, is_key_account, is_new, rep_id, profile:["владельцы животных", ...], top_skus:[{sku_id, sku_name, units}]}]`.
+  `profile` — точка берёт товары-маркеры аудитории в ≥1,5 раза больше типичной точки своего типа (только по фактическим продажам). Пустой — нет данных или ничего не выделяется.
+- `categories_<sku_id>.json`: `{sku_id, sku_name, group, categories:[{category:"A".."E"|"KA", phrase, n_outlets, median_units, p25, p75, share_stocked, example_outlet}]}`. A — лучшие точки, E — худшие, KA — сети.
+- `skus.json` — справочник товаров.
+- `model_quality.json` = `docs/metrics.json` (+ `cleaning`): `overall` {starter, simple_rule, model} → `x_err` и т.д.; `by_group`, `by_type`, `by_new`; `bias_by_group`, `bias_by_type`; `similarity_works` (похожие точки vs тип точки по группам); `n_categories`; `top_misses`; `do_not_sell_backtest`; `placements.dead_by_expected_packs`.
