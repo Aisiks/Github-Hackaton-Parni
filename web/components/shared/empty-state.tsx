@@ -1,0 +1,11 @@
+import type { ReactNode } from "react";
+
+/** Показываем, когда JSON ещё нет (поле/файл появится в v1). Никаких фейковых цифр. */
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed p-6 text-center">
+      <div className="font-medium">{title}</div>
+      {children ? <div className="mt-1 text-sm text-muted-foreground">{children}</div> : null}
+    </div>
+  );
+}
