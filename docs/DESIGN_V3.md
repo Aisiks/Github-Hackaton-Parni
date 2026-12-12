@@ -7,27 +7,26 @@
 
 Установить в терминале (глобально). Если команда падает — пиши точную ошибку человеку и иди дальше, не блокируйся.
 ```bash
-npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend" -g
 npx skills add nutlope/hallmark -g
 npx skills@latest add emilkowalski/skills -g
 npx skills add https://github.com/dammyjay93/interface-design --skill interface-design --agent claude-code -g
 npx skills add iart-ai/web-animation-skills -g
 npx skills add ArnavPuri/designskills -g
-claude plugin install unslop --marketplace heydamir/unslop
+claude plugin marketplace add heydamir/unslop && claude plugin install unslop@heydamir
 claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill && claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 claude plugin marketplace add qualixar/brief2motion && claude plugin install brief2motion@brief2motion
 git clone --depth 1 https://github.com/anthropics/skills /tmp/anthropic-skills && cp -r /tmp/anthropic-skills/skills/frontend-design ~/.claude/skills/
 ```
 Если `claude plugin ...` не сработает из терминала — попроси человека ввести в чате Claude Code слэш-команды:
 `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill` → `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill`, и так же для `qualixar/brief2motion` и `heydamir/unslop`.
-API-ключ нужен только `designskills` для генерации картинок (`GEMINI_API_KEY`) — картинки у нас уже есть, ключ не нужен.
+API-ключи не нужны: картинки уже есть. Скиллы генерации картинок и видео не используем; `video-generation` из designskills удалён (критическое предупреждение сканера). `hallmark` не должен добавлять хуки в settings.json.
 Проверка: `ls ~/.claude/skills ~/.claude/plugins`. Выведи таблицу «скилл / установлен / ключ». **Потом человек перезапускает сессию Claude Code, чтобы скиллы подхватились.**
 
 ## Какой скилл когда (обязательно вызывать, а не делать «на глаз»)
 | Момент | Скилл |
 |---|---|
 | Начало: дизайн-система, токены, сохранить решения | `interface-design` (запиши систему в `.interface-design/system.md`), `frontend-design` |
-| Вёрстка страниц с фото, вкус, типографика | `design-taste-frontend` (taste), `hallmark` |
+| Вёрстка страниц с фото, вкус, типографика | `hallmark`, `frontend-design` (taste-skill удалён: сканер безопасности нашёл в нём подозрительные файлы) |
 | Полки в 3D, скролл-анимации, переходы | `brief2motion` |
 | Таймлайны, GSAP, ScrollTrigger, 60 fps | `web-animation-skills` |
 | Микровзаимодействия: «достать пачку», hover, spring | Emil Kowalski skills |
