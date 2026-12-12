@@ -107,6 +107,7 @@ export function RepPlanTabs({ rows }: { rows: Record<PlanRowKind, PlanRowLite[]>
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             type="search"
+            name="q"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Точка или товар: O0095, шоколад…"
