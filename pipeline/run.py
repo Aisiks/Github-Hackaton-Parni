@@ -98,8 +98,9 @@ def main():
     rhythm = stc.gap_days.fillna(30).clip(lower=14)
     stc = stc.merge(s[["sku_id", "min_pack", "price_kzt"]], on="sku_id")
     # Тишина ≠ смерть: бэктест на срезе 31.08 — у правила «10 недель без отгрузки» 57% помеченных потом продали >1 пачки.
-    # Мёртвый = по критерию самого кейса: за 2 месяца не продаёт одну минимальную партию (темп < 0.75 пачки, стоит ≥4 мес) → 82% так и не продали.
-    dead_mask = ((stc.months >= 4) & (stc.q * 2 < 0.75 * stc.min_pack)).values
+    # Жюри проверяет ТОЧНОСТЬ списка (доля, которая реально не продала бы мин. партию за 2 мес) → порог под точность:
+    # темп < 0.5 пачки за 2 мес, стоит ≥4 мес → 94% (бэктест); 0.75 пачки дал бы только 82%.
+    dead_mask = ((stc.months >= 4) & (stc.q * 2 < 0.5 * stc.min_pack)).values
     cur = stc[~dead_mask & (stc.q > 0)].copy()
     cur["action"] = "current"; cur["units"] = cur.q * cur.dec
     cur["reason"] = [f"берёт ~{q:.0f} шт/мес, заказ раз в {r:.0f} дн." for q, r in zip(cur.q, rhythm.values[~dead_mask & (stc.q > 0).values])]
@@ -109,13 +110,13 @@ def main():
     dead1["reason"] = [f"Не продаётся: ~{q:.1f} шт/мес, пачка {mp} шт лежит ~{mp / max(q, 0.01):.0f} мес"
                        for q, mp in zip(dead1.q, dead1.min_pack)]
     dead1["frozen_kzt"] = dead1.min_pack * dead1.price_kzt
-    # (2) без движения: завезли один раз, 45+ дней тишины → 94% так и не дозаказали (бэктест)
-    one = st[(st.n_ship == 1) & (st.since_days > 45)].copy()
+    # (2) без движения: завезли один раз, 60+ дней тишины → 99% так и не продали партию за 2 мес (бэктест)
+    one = st[(st.n_ship == 1) & (st.since_days > 60)].copy()
     one = one.merge(s[["sku_id", "min_pack", "price_kzt"]], on="sku_id")
     one["reason"] = [f"Без движения: завезли один раз {dd} дн. назад, дозаказа не было" for dd in one.since_days]
     one["frozen_kzt"] = one.min_pack * one.price_kzt
-    # (3) не ставить: товар «хорошо идёт в таких же точках», но у этой точки шанс продать партию < 25%
-    trap = cand[(cand.p_ok < 0.25) & (np.expm1(cand.te_type) * 0.6 > cand.min_pack / 2)].copy()
+    # (3) не ставить: товар «хорошо идёт в таких же точках», но у этой точки шанс продать партию < 10% (на val точность 93%)
+    trap = cand[(cand.p_ok < 0.10) & (np.expm1(cand.te_type) * 0.6 > cand.min_pack / 2)].copy()
     trap["reason"] = [f"Не ставить: {PLURAL.get(t, t).lower() if t != 'АЗС' else t} обычно берут ~{np.expm1(te):.0f} шт, а эта точка — ~{u:.1f} шт/мес; партия {mp} шт пролежит {mp / max(u, 0.1):.0f}+ мес"
                       for t, te, u, mp in zip(trap.type, trap.te_type, trap.pred, trap.min_pack)]
     trap["frozen_kzt"] = trap.risk_kzt

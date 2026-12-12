@@ -23,6 +23,45 @@
   }
  },
  "sigma_log": 0.639,
+ "p_ok_calibration": [
+  {
+   "bin": "0%–25%",
+   "n": 800,
+   "promised": 0.119,
+   "actual": 0.154
+  },
+  {
+   "bin": "25%–50%",
+   "n": 518,
+   "promised": 0.366,
+   "actual": 0.417
+  },
+  {
+   "bin": "50%–75%",
+   "n": 314,
+   "promised": 0.612,
+   "actual": 0.691
+  },
+  {
+   "bin": "75%–90%",
+   "n": 152,
+   "promised": 0.826,
+   "actual": 0.888
+  },
+  {
+   "bin": "90%–100%",
+   "n": 216,
+   "promised": 0.97,
+   "actual": 0.968
+  }
+ ],
+ "val_dead_share": 0.55,
+ "trap_precision_val": {
+  "p_ok<0.10": {
+   "n": 331,
+   "precision": 0.931
+  }
+ },
  "by_group": {
   "Импульс": {
    "n": 400,
@@ -168,7 +207,7 @@
  "n_categories": {
   "3": 1.733,
   "4": 1.687,
-  "5": 1.667,
+  "5": 1.668,
   "6": 1.658,
   "type_only_starter": 2.609
  },
@@ -210,15 +249,15 @@
     "wrongly_flagged_share": 0.573,
     "never_reordered_share": 0.13
    },
-   "наше: одна отгрузка и >45 дн. тишины": {
-    "flagged": 4168,
-    "wrongly_flagged_share": 0.015,
-    "never_reordered_share": 0.936
+   "наше: одна отгрузка и >60 дн. тишины": {
+    "flagged": 3808,
+    "wrongly_flagged_share": 0.011,
+    "never_reordered_share": 0.939
    },
-   "наше: стоит ≥4 мес, темп <0.75 пачки за 2 мес": {
-    "flagged": 746,
-    "wrongly_flagged_share": 0.18,
-    "never_reordered_share": 0.369
+   "наше: стоит ≥4 мес, темп <0.5 пачки за 2 мес": {
+    "flagged": 286,
+    "wrongly_flagged_share": 0.056,
+    "never_reordered_share": 0.441
    },
    "контроль: темп ≥1 пачки за 2 мес": {
     "flagged": 29716,
@@ -253,7 +292,7 @@
    },
    "товар появился в точке в ноябре": {
     "n": 1518,
-    "changed_share": 0.735
+    "changed_share": 0.732
    }
   }
  }

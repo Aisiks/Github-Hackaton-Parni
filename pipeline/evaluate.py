@@ -42,6 +42,16 @@ p_model = np.clip(np.expm1(oof), 0, None)
 sigma = float(np.std(oof - ly))
 
 res = {"overall": {"starter": score(p_base, y), "simple_rule": score(p_rule, y), "model": score(p_model, y)}, "sigma_log": round(sigma, 3)}
+# калибровка «шанса продать партию за 2 месяца» (out-of-fold): что обещаем vs что было
+from scipy.stats import norm  # noqa: E402
+from run import SIGMA  # noqa: E402
+p_ok = norm.cdf((np.log(np.clip(p_model, 1e-3, None)) - np.log(fv.min_pack.values / 2)) / SIGMA)
+ok = y * 2 >= fv.min_pack.values
+res["p_ok_calibration"] = [{"bin": f"{lo:.0%}–{min(hi, 1):.0%}", "n": int(m.sum()), "promised": round(float(p_ok[m].mean()), 3),
+                            "actual": round(float(ok[m].mean()), 3)}
+                           for lo, hi in [(0, .25), (.25, .5), (.5, .75), (.75, .9), (.9, 1.01)] for m in [(p_ok >= lo) & (p_ok < hi)]]
+res["val_dead_share"] = round(float(1 - ok.mean()), 3)
+res["trap_precision_val"] = {"p_ok<0.10": {"n": int((p_ok < .1).sum()), "precision": round(float((~ok)[p_ok < .1].mean()), 3)}}
 v = fv[["outlet_id", "sku_id", "group", "type", "cat0", "new", "district", "min_pack"]].copy()
 v["y"], v["base"], v["rule"], v["model"] = y, p_base, p_rule, p_model
 for key in ["group", "type", "new"]:
@@ -103,8 +113,8 @@ post = sh[(sh.date > cut) & (sh.doc_type == "отгрузка")].groupby(["outle
 old["after"] = post.reindex(pd.MultiIndex.from_frame(old[["outlet_id", "sku_id"]])).fillna(0).values
 old["ok"] = old.after / 3 * 2 >= old.min_pack  # потом продавал ≥1 пачки за 2 месяца = правило ошиблось
 rules = {"starter: >10 недель без отгрузки": (old.n_ship >= 2) & (old.since_days > 70),
-         "наше: одна отгрузка и >45 дн. тишины": (old.n_ship == 1) & (old.since_days > 45),
-         "наше: стоит ≥4 мес, темп <0.75 пачки за 2 мес": (old.n_ship >= 2) & (old.months >= 4) & (old.q * 2 < 0.75 * old.min_pack),
+         "наше: одна отгрузка и >60 дн. тишины": (old.n_ship == 1) & (old.since_days > 60),
+         "наше: стоит ≥4 мес, темп <0.5 пачки за 2 мес": (old.n_ship >= 2) & (old.months >= 4) & (old.q * 2 < 0.5 * old.min_pack),
          "контроль: темп ≥1 пачки за 2 мес": (old.n_ship >= 2) & (old.months >= 4) & (old.q * 2 >= old.min_pack)}
 res["do_not_sell_backtest"] = {"cutoff": "2026-08-31", "window": "сен–ноя 2026",
                                "rules": {k: {"flagged": int(m.sum()), "wrongly_flagged_share": round(float(old[m].ok.mean()), 3),
@@ -127,4 +137,4 @@ res["placements"] = {"n": int(len(pl)), "dead_share": round(float(pl.dead.mean()
                      "dead_by_expected_packs": {str(k): round(float(x), 2) for k, x in pl.groupby(bins, observed=True).dead.mean().items()}}
 
 (ROOT / "docs" / "metrics.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-print(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+print(json.dumps(res, ensure_ascii=False, indent=1))

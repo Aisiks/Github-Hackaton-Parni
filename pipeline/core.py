@@ -131,7 +131,8 @@ class Model:
         gg = stk.groupby(["outlet_id", "group"]).res
         stk["og_loo"] = (gg.transform("sum") - stk.res) / (gg.transform("count") - 1).replace(0, np.nan)
         self.m1 = lgb.LGBMRegressor(n_estimators=1500, learning_rate=0.03, num_leaves=63, min_child_samples=30, subsample=0.8,
-                                    subsample_freq=1, colsample_bytree=0.8, objective="l2", verbose=-1, random_state=SEED, n_jobs=2)
+                                    subsample_freq=1, colsample_bytree=0.8, objective="l2", verbose=-1, random_state=SEED, n_jobs=2,
+                                    deterministic=True, force_row_wise=True)
         self.m1.fit(self._s1_X(stk), stk.lq.values)
 
     # --- признаки пары
@@ -153,7 +154,7 @@ class Model:
                "o_tot", "o_nsku", "sh_Импульс", "sh_Корма для животных", "sh_Напитки и энергетики", "sh_Снеки", "sh_Шоколад плиточный",
                "te_type", "te_dist", "te_sku", "o_res", "og_res", "s1", "mf", "base_rule", "sku_id"]
     PAR2 = dict(n_estimators=700, learning_rate=0.03, num_leaves=15, min_child_samples=20, subsample=0.8, subsample_freq=1,
-                colsample_bytree=0.7, objective="l2", verbose=-1, n_jobs=2)
+                colsample_bytree=0.7, objective="l2", verbose=-1, n_jobs=2, deterministic=True, force_row_wise=True)
     W_PLACEMENTS = 0.2   # вес постановок внутри года (их выбирали ТП → перекос) относительно чистых val-пар
     W_RULE = 0.2         # доля простого правила в итоговом прогнозе
 
