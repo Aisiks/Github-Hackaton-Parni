@@ -16,8 +16,8 @@ export function readJsonOptional<T>(file: string): T | null {
     text = utf8.decode(fs.readFileSync(p));
   } catch {
     throw new Error(
-      `public/data/${file} не в UTF-8. На Windows запускай pipeline так: ` +
-        `$env:PYTHONUTF8=1; python pipeline/run.py  (PowerShell) или set PYTHONUTF8=1 (cmd).`,
+      `public/data/${file} не в UTF-8. Верни закоммиченные данные: git checkout -- web/public/data ` +
+        `(JSON обновляет только чат модели).`,
     );
   }
   return JSON.parse(text.replace(/^﻿/, "")) as T;

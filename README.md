@@ -11,6 +11,9 @@ python pipeline/evaluate.py     # ~50 сек → docs/metrics.json (честна
 Путь к данным задаётся в одном месте — `DATA` в `pipeline/run.py`. Seed фиксирован, n_jobs=2 — повторный запуск даёт тот же ответ.
 
 ## Сайт
+**Прод: https://polka-metrix.vercel.app** — план ТП: https://polka-metrix.vercel.app/rep/R01/ · супервайзер: https://polka-metrix.vercel.app/supervisor/SV1/
+
+Деплой автоматический: каждый пуш в `main` → Vercel (проект `polka-metrix`, Root Directory `web`, Next.js, статический экспорт). JSON сайта (`web/public/data/`) закоммичены в репо и обновляются только из чата модели.
 ```bash
 cd web && npm install && npm run dev
 ```

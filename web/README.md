@@ -2,18 +2,20 @@
 
 Прочитай `../docs/PLAN.md`, `../docs/TASKS.md`, `../docs/CONTRACT.md`.
 
+Прод: **https://polka-metrix.vercel.app** (деплой на каждый пуш в `main`).
+
 ## Запуск
 ```powershell
-# 1) данные (из корня репо). На Windows ОБЯЗАТЕЛЬНО PYTHONUTF8=1, иначе JSON запишется в cp1251 и сборка упадёт
-$env:PYTHONUTF8=1; .venv\Scripts\python pipeline\run.py      # PowerShell
-# set PYTHONUTF8=1 && .venv\Scripts\python pipeline\run.py   # cmd
-
-# 2) сайт
 cd web
 npm install
 npm run dev      # http://localhost:3000
 npm run build    # статика в web/out/ — перед пушем должна проходить
 ```
+Данные `public/data/*.json` закоммичены в репо и обновляются **только из чата модели**. Pipeline сами не запускаем и JSON не коммитим;
+если запускал — `git checkout -- web/public/data`.
+
+`postbuild` (`scripts/flatten-segments.mjs`) чинит 404 предзагрузки при раздаче `out/` обычным статическим сервером.
+На Vercel адаптер Next раскладывает сегменты сам — там скрипт штатно пишет «0 файлов».
 
 ## Стек
 Next.js 16 (App Router, `output: 'export'`, `trailingSlash: true`) + TypeScript + Tailwind 4 + shadcn/ui (radix) + Recharts + framer-motion.
