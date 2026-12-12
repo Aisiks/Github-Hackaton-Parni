@@ -18,7 +18,7 @@ WEB = ROOT / "web" / "public" / "data"
 MAX_NEW = 15
 N_SCOUT = 2                   # слоты-разведка из 15
 SIGMA = 0.65                  # разброс ошибки прогноза в ln (оценён кросс-валидацией на val)
-N_CAT = 5                     # категорий на товар (+ сети отдельно)
+N_CAT = 6                     # категорий на товар (+ сети отдельно); 6 лучше 5 по прокси S2 (см. metrics.json)
 np.random.seed(SEED)
 
 
@@ -196,16 +196,35 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
                for r in o.itertuples()]
     (WEB / "outlets.json").write_text(json.dumps(outlets, ensure_ascii=False))
 
-    # категории по товарам: фраза = что отличает категорию
+    # категории по товарам: фраза = чем категория ОТЛИЧАЕТСЯ (тип / район / аудитория / местность, «в N раз чаще обычного»)
+    dims = o[["outlet_id", "type", "district", "locality"]].copy()
+    dims["district"] = "район " + dims.district
+    for k in AUDIENCES:
+        dims[k] = dims.outlet_id.map(lambda x, k=k: k if k in tags.get(x, []) else None)
+    dims = dims.set_index("outlet_id")
+    base_share = {c: dims.loc[o[o.cat0 != "KA"].outlet_id, c].value_counts(normalize=True) for c in dims.columns}
     for sku_id, g in fa.groupby("sku_id"):
         cats = []
         for c, gc in g.groupby("category"):
-            typ = gc.type.value_counts(normalize=True)
-            lift = (typ / o.type.value_counts(normalize=True)).dropna().sort_values(ascending=False)
-            main_types = [t for t in lift.index[:2] if typ.get(t, 0) > 0.1] or [typ.index[0]]
             med = float(gc.pot.median())
-            phrase = ("ключевые клиенты (сети): своя шкала" if c == "KA" else
-                      f"чаще всего {', '.join(main_types)}; около {med:.0f} шт/мес")
+            if c == "KA":
+                phrase = "ключевые клиенты (сети): своя шкала, сравнивать с одиночными точками нельзя"
+            else:
+                cand_ = []
+                for col in dims.columns:
+                    sh_ = dims.loc[gc.outlet_id, col].value_counts(normalize=True)
+                    for val_, cov in sh_.items():
+                        lift = cov / base_share[col].get(val_, np.nan)
+                        if cov >= 0.2 and lift >= 1.3:
+                            cand_.append((lift, val_, cov))
+                cand_ = sorted(cand_, reverse=True)[:2]
+                parts = [f"{v} ×{l:.1f} чаще обычного" for l, v, _ in cand_]
+                strength = float(np.exp(gc.o_res.median())) if gc.o_res.notna().any() else 1.0
+                if strength >= 1.15:
+                    parts.append(f"точки продают в {strength:.1f} раза больше типичной точки своего типа")
+                elif strength <= 0.87:
+                    parts.append(f"точки слабее типичной точки своего типа в {1 / strength:.1f} раза")
+                phrase = f"{gc.pot.quantile(.25):.0f}–{gc.pot.quantile(.75):.0f} шт/мес; " + ("; ".join(parts) or "обычные точки своего типа")
             ex = gc.iloc[(gc.pot - med).abs().argsort()[:1]].outlet_id.iloc[0]
             cats.append({"category": c, "phrase": phrase, "n_outlets": int(len(gc)), "median_units": round(med, 1),
                          "p25": round(float(gc.pot.quantile(.25)), 1), "p75": round(float(gc.pot.quantile(.75)), 1),
