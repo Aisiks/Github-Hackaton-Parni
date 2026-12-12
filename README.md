@@ -1,0 +1,21 @@
+# metrix × XCELERATE — куда поставить товар и сколько он продаст
+
+## Запуск (одна команда)
+```bash
+pip install pandas numpy scipy scikit-learn
+# положить CSV кейса в data/
+python pipeline/run.py
+```
+Результат: `submission/` (categories.csv, forecast.csv, plan.csv) и `web/public/data/*.json` для сайта.
+Путь к данным задаётся в одном месте — `DATA` в `pipeline/run.py`. Seed фиксирован. Время — ~5 секунд.
+
+## Сайт
+```bash
+cd web && npm install && npm run dev
+```
+
+## Структура
+- `pipeline/` — модель и выгрузка ответа
+- `web/` — сайт для ТП и супервайзера
+- `research/` — разведка данных (скрипты, которыми нашли инсайты)
+- `docs/PLAN.md` — стратегия, `docs/TASKS.md` — кто что делает, `docs/CONTRACT.md` — формат JSON
