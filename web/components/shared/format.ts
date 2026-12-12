@@ -31,6 +31,35 @@ export function fmtKztShort(n: number): string {
   return fmtKzt(n);
 }
 
+export type KztUnit = "млрд" | "млн" | "тыс" | "";
+
+/** Единица для крупной суммы — выбирается по итоговому значению (для count-up не прыгает). */
+export function kztUnitFor(n: number): KztUnit {
+  const a = Math.abs(n);
+  if (a >= 1e9) return "млрд";
+  if (a >= 1e6) return "млн";
+  if (a >= 1e4) return "тыс";
+  return "";
+}
+
+/** Сумма в заданной единице: (1 873 666, «млн») → «1,9 млн ₸» */
+export function fmtKztShortIn(n: number, unit: KztUnit): string {
+  if (unit === "млрд") return `${(n / 1e9).toFixed(1).replace(".", ",")}${NBSP}млрд${NBSP}₸`;
+  if (unit === "млн") return `${(n / 1e6).toFixed(1).replace(".", ",")}${NBSP}млн${NBSP}₸`;
+  if (unit === "тыс") return `${groupInt(Math.round(n / 1e3))}${NBSP}тыс${NBSP}₸`;
+  return fmtKzt(n);
+}
+
+/** Склонение: plural(2, ["постановка", "постановки", "постановок"]) → «постановки» */
+export function plural(n: number, forms: [string, string, string]): string {
+  const a = Math.abs(Math.trunc(n)) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return forms[2];
+  if (b === 1) return forms[0];
+  if (b >= 2 && b <= 4) return forms[1];
+  return forms[2];
+}
+
 /** «169 шт» */
 export function fmtUnits(n: number): string {
   return `${fmtQty(n)}${NBSP}шт`;
