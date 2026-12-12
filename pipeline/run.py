@@ -130,7 +130,7 @@ def main():
     plan = plan.merge(o[["outlet_id", "rep_id"]], on="outlet_id").merge(s[["sku_id", "price_kzt", "weight_kg"]], on="sku_id")
     plan["units"] = plan.units.round(1)
     plan["amount_kzt"] = (plan.units * plan.price_kzt).round()
-    plan["kg"] = (plan.units * plan.weight_kg).round(2)
+    plan["kg"] = (plan.units * plan.weight_kg).round(4)  # точное равенство kg = units × вес
     plan = plan[["rep_id", "outlet_id", "sku_id", "action", "units", "amount_kzt", "kg", "reason"]]
 
     # ---------------- запись ответа
