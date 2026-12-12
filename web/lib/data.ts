@@ -2,7 +2,7 @@
 // Файлы генерирует `python pipeline/run.py`. Цифры на сайте берутся только отсюда.
 import fs from "node:fs";
 import path from "node:path";
-import type { Amounts, ModelQuality, RepPlan, RepSummary } from "./types";
+import type { Amounts, ModelQuality, PlanRow, RepPlan, RepSummary, SupervisorData } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -71,4 +71,24 @@ export function getSupervisors(): SupervisorSummary[] {
     bySv.set(r.supervisor_id, sv);
   }
   return [...bySv.values()].sort((a, b) => a.supervisor_id.localeCompare(b.supervisor_id));
+}
+
+/** v1: supervisors.json как есть (null, если файла нет). */
+export function getSupervisorData(): SupervisorData[] | null {
+  return readJsonOptional<SupervisorData[]>("supervisors.json");
+}
+
+export type RowWithRep = PlanRow & { rep_id: string; rep_name: string };
+
+/** Все строки new / do_not_sell по ТП супервайзера, с именем ТП (в строках JSON его нет). */
+export function getSupervisorRows(supervisorId: string): {
+  plans: RepPlan[];
+  newRows: RowWithRep[];
+} {
+  const plans = getReps()
+    .filter((r) => r.supervisor_id === supervisorId)
+    .map((r) => getRep(r.rep_id))
+    .filter((p): p is RepPlan => p != null);
+  const newRows = plans.flatMap((p) => p.new.map((r) => ({ ...r, rep_id: p.rep_id, rep_name: p.rep_name })));
+  return { plans, newRows };
 }
