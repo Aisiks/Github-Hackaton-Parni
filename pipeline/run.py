@@ -145,12 +145,12 @@ def main():
     assert (nn.merge(o[["outlet_id", "rep_id"]], on="outlet_id", suffixes=("", "_o")).eval("rep_id == rep_id_o")).all()
     print(plan.groupby("action").agg(rows=("units", "size"), kzt=("amount_kzt", "sum")))
 
-    export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen)
+    export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen, dns_full=pd.concat([dead1.assign(kind='dead'), one.assign(kind='one')]), seas=seas)
     print("готово:", sorted(p.name for p in OUT.iterdir()))
 
 
 # ====================================================================== JSON для сайта
-def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen):
+def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen, dns_full=None, seas=None):
     WEB.mkdir(parents=True, exist_ok=True)
     for f in WEB.glob("*.json"):
         f.unlink()
@@ -180,9 +180,13 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen):
     for rp in reps.itertuples():
         p = plan[plan.rep_id == rp.rep_id]
         dn = p[p.action == "do_not_sell"]
+        nr = new[new.rep_id == rp.rep_id]
+        guar = {"expected_cost_kzt": round(float(((1 - nr.p_ok) * nr.risk_kzt).sum())),
+                "expected_sales_kzt": round(float((nr.p_ok * nr.pred * nr.price_kzt).sum())),
+                "worst_case_kzt": round(float(nr.risk_kzt.sum()))}
         dd = {"rep_id": rp.rep_id, "rep_name": rp.rep_name, "supervisor_id": rp.supervisor_id,
               "totals": {"current": tot(p, "current"), "new": tot(p, "new"), "do_not_sell_count": int(len(dn)),
-                         "outlets": int((o.rep_id == rp.rep_id).sum())},
+                         "outlets": int((o.rep_id == rp.rep_id).sum()), "guarantee": guar},
               "new": rows(p[p.action == "new"].sort_values("amount_kzt", ascending=False)),
               "do_not_sell": rows(dn.assign(_f=[frozen.get((a, b), 0) for a, b in zip(dn.outlet_id, dn.sku_id)]).sort_values("_f", ascending=False)), "current": rows(p[p.action == "current"].sort_values("amount_kzt", ascending=False))}
         (WEB / f"rep_{rp.rep_id}.json").write_text(json.dumps(dd, ensure_ascii=False), encoding="utf-8")
@@ -247,6 +251,32 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen):
                          "share_stocked": round(float((gc.pot_src == "факт").mean()), 2), "example_outlet": ex})
         (WEB / f"categories_{sku_id}.json").write_text(json.dumps(
             {"sku_id": sku_id, "sku_name": names[sku_id], "group": sk.at[sku_id, "group"], "categories": cats}, ensure_ascii=False), encoding="utf-8")
+    # ---- обмен «мёртвое → живое»: в той же точке убрать товар без движения и поставить уверенный новый
+    if dns_full is not None:
+        good = cand[(cand.p_ok >= 0.7) & (cand.ev_kzt > 0)].sort_values("ev_kzt", ascending=False).drop_duplicates("outlet_id")
+        good = good.set_index("outlet_id")
+        dfz = dns_full.sort_values("frozen_kzt", ascending=False).drop_duplicates("outlet_id")
+        sw = []
+        for r in dfz.itertuples():
+            if r.outlet_id not in good.index:
+                continue
+            g = good.loc[r.outlet_id]
+            sw.append({"rep_id": oi.at[r.outlet_id, "rep_id"], "outlet_id": r.outlet_id, "outlet_type": oi.at[r.outlet_id, "type"],
+                       "district": oi.at[r.outlet_id, "district"],
+                       "remove": {"sku_id": r.sku_id, "sku_name": names[r.sku_id], "frozen_kzt": float(r.frozen_kzt), "reason": r.reason},
+                       "add": {"sku_id": g.sku_id, "sku_name": names[g.sku_id], "units": round(float(g.pred), 1),
+                               "amount_kzt": round(float(g.pred * g.price_kzt)), "p_ok": round(float(g.p_ok), 3)}})
+        swdf = pd.DataFrame([{"rep_id": x["rep_id"], "add": x["add"]["amount_kzt"], "rel": x["remove"]["frozen_kzt"]} for x in sw])
+        (WEB / "swaps.json").write_text(json.dumps({
+            "totals": {"outlets": len(sw), "frozen_released_kzt": round(float(swdf.rel.sum())), "added_sales_kzt": round(float(swdf["add"].sum()))},
+            "by_rep": {rep: sorted([x for x in sw if x["rep_id"] == rep], key=lambda x: -x["add"]["amount_kzt"])[:10] for rep in sorted(swdf.rep_id.unique())}},
+            ensure_ascii=False), encoding="utf-8")
+    # ---- календарь сезонов: индекс месяца к среднему году по группам (взвешено объёмом)
+    if seas is not None:
+        w = st.groupby("sku_id").units.sum()
+        sg = seas.join(sk.group).assign(w=w).dropna()
+        cal = {g: {int(m): round(float(np.average(x[m], weights=x.w)), 2) for m in range(1, 13)} for g, x in sg.groupby("group")}
+        (WEB / "calendar.json").write_text(json.dumps(cal, ensure_ascii=False), encoding="utf-8")
     (WEB / "skus.json").write_text(json.dumps(s.to_dict("records"), ensure_ascii=False), encoding="utf-8")
     # качество модели: пишет evaluate.py (если запускали) — здесь только очистка
     mq = WEB / "model_quality.json"

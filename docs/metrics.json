@@ -295,5 +295,33 @@
     "changed_share": 0.732
    }
   }
+ },
+ "tp_backtest": {
+  "n": 5030,
+  "dead_share_tp": 0.472,
+  "frozen_kzt_tp": 19152433,
+  "sales2m_kzt_tp": 105496627,
+  "th0.3": {
+   "kept_n": 3499,
+   "dead_share": 0.328,
+   "frozen_avoided_kzt": 10030565,
+   "frozen_avoided_share": 0.524,
+   "sales_kept_share": 0.962
+  },
+  "th0.5": {
+   "kept_n": 2594,
+   "dead_share": 0.24,
+   "frozen_avoided_kzt": 14155862,
+   "frozen_avoided_share": 0.739,
+   "sales_kept_share": 0.917
+  },
+  "th0.7": {
+   "kept_n": 1736,
+   "dead_share": 0.15,
+   "frozen_avoided_kzt": 17114843,
+   "frozen_avoided_share": 0.894,
+   "sales_kept_share": 0.85
+  },
+  "note": "Модель обучена на отгрузках до 31.05.2026; постановки ТП июнь–сентябрь в старые точки; «умерла» = за 2 следующих месяца не продано ни одной мин. партии; заморожено = сумма первой отгрузки умерших постановок"
  }
 }
