@@ -29,6 +29,8 @@
 
 ## v1 — уже генерируется
 - `Row` дополнительно: `group`; у строк `new`: `p_ok` (шанс продать партию за 2 мес, 0–1), `risk_kzt` (сколько денег магазина заморозим, если не уйдёт), `scout` (true = слот-разведка).
+- У строк `do_not_sell`: `frozen_kzt` — сколько денег магазина заморожено/заморозится (стоимость минимальной партии); список уже отсортирован по нему, самое дорогое сверху.
+- `p_ok` ограничен сверху 0,99 (100% не бывает). В одну точку — не больше 4 новых постановок.
 - `reps.json` → `totals.outlets` (число точек ТП).
 - `supervisors.json`: `[{supervisor_id, reps:[...], totals, top_new:[Row ×5], top_risks:[{rep_id, rep_name, do_not_sell_count}]}]`
 - `outlets.json`: `[{outlet_id, type, district, locality, area_m2, is_key_account, is_new, rep_id, profile:["владельцы животных", ...], top_skus:[{sku_id, sku_name, units}]}]`.

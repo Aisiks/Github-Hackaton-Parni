@@ -18,6 +18,9 @@ WEB = ROOT / "web" / "public" / "data"
 MAX_NEW = 15
 N_SCOUT = 2                   # слоты-разведка из 15
 SIGMA = 0.65                  # разброс ошибки прогноза в ln (оценён кросс-валидацией на val)
+MAX_PER_OUTLET = 4            # не больше 4 новых товаров в одну точку за визит
+PLURAL = {"сеть": "Сети", "супермаркет": "Супермаркеты", "продуктовый": "Продуктовые", "магазин у дома": "Магазины у дома",
+          "киоск": "Киоски", "АЗС": "АЗС", "кафе": "Кафе"}
 N_CAT = 6                     # категорий на товар (+ сети отдельно); 6 лучше 5 по прокси S2 (см. metrics.json)
 np.random.seed(SEED)
 
@@ -67,24 +70,26 @@ def main():
     have = set(zip(st.outlet_id, st.sku_id)); vset = set(zip(val.outlet_id, val.sku_id))
     cand = fa[[(a, b) not in have and (a, b) not in vset for a, b in zip(fa.outlet_id, fa.sku_id)]].copy()
     cand = cand.merge(o[["outlet_id", "rep_id"]], on="outlet_id")
-    cand["p_ok"] = norm.cdf((np.log(cand.pred.clip(lower=1e-3)) - np.log(cand.min_pack / 2)) / SIGMA)
+    cand["p_ok"] = norm.cdf((np.log(cand.pred.clip(lower=1e-3)) - np.log(cand.min_pack / 2)) / SIGMA).clip(0, 0.99)  # 100% не бывает
     cand["risk_kzt"] = (cand.min_pack * cand.price_kzt).round()
     cand["ev_kzt"] = cand.p_ok * cand.pred * cand.price_kzt - (1 - cand.p_ok) * cand.risk_kzt
     cand["scout"] = False
     new_parts = []
     for rep, g in cand.groupby("rep_id"):
         g = g.sort_values("ev_kzt", ascending=False)
-        main_ = g[g.ev_kzt > 0].head(MAX_NEW - N_SCOUT)
+        gg = g[g.ev_kzt > 0]
+        main_ = gg[gg.groupby("outlet_id").cumcount() < MAX_PER_OUTLET].head(MAX_NEW - N_SCOUT)
+        full_outlets = main_.outlet_id.value_counts()[lambda x: x >= MAX_PER_OUTLET].index
         # разведка: положительный ожидаемый результат, но модель не уверена (шанс 55–80%) — проверяем новый сегмент
         rest = g[(~g.index.isin(main_.index)) & (g.ev_kzt > 0) & g.p_ok.between(0.55, 0.8)]
-        rest = rest[~rest.sku_id.isin(main_.sku_id)].drop_duplicates("sku_id").head(N_SCOUT).copy()
+        rest = rest[~rest.sku_id.isin(main_.sku_id) & ~rest.outlet_id.isin(full_outlets)].drop_duplicates("sku_id").head(N_SCOUT).copy()
         rest["scout"] = True
         new_parts += [main_, rest]
     new = pd.concat(new_parts)
     new["action"] = "new"; new["units"] = new.pred
     new["reason"] = [
-        (f"разведка: точки «{t}» берут ~{u:.0f} шт/мес, но уверенность {p:.0%}; пробная партия {mp} шт, нет дозаказа за 3 недели — забрать"
-         if sc else f"похожие точки «{t}» после постановки берут ~{u:.0f} шт/мес; шанс продать партию {mp} шт за 2 мес — {p:.0%}")
+        (f"Разведка: здесь модель не уверена. Привезти {mp} шт; нет дозаказа за 3 недели — забрать"
+         if sc else f"~{u:.0f} шт/мес — так берут похожие {PLURAL.get(t, t).lower() if t != 'АЗС' else t} после постановки; партия {mp} шт уйдёт за ~{max(1, round(mp / max(u, 0.1) * 30)):.0f} дн.")
         for t, u, mp, p, sc in zip(new.type, new.pred, new.min_pack, new.p_ok, new.scout)]
 
     # текущие: ожидание на следующий месяц (декабрь) = средний темп × сезонный индекс декабря
@@ -101,21 +106,26 @@ def main():
 
     # сюда не продавать (1): медленный товар — пачка лежит дольше 2,5 месяцев, деньги магазина заморожены
     dead1 = stc[dead_mask].copy()
-    dead1["reason"] = [f"не продаётся: ~{q:.1f} шт/мес, пачка {mp} шт лежит ~{mp / max(q, 0.01):.0f} мес — заморожено " + f"{mp * p:,.0f}".replace(",", " ") + " ₸"
-                       for q, mp, p in zip(dead1.q, dead1.min_pack, dead1.price_kzt)]
+    dead1["reason"] = [f"Не продаётся: ~{q:.1f} шт/мес, пачка {mp} шт лежит ~{mp / max(q, 0.01):.0f} мес"
+                       for q, mp in zip(dead1.q, dead1.min_pack)]
+    dead1["frozen_kzt"] = dead1.min_pack * dead1.price_kzt
     # (2) без движения: завезли один раз, 45+ дней тишины → 94% так и не дозаказали (бэктест)
     one = st[(st.n_ship == 1) & (st.since_days > 45)].copy()
-    one["reason"] = [f"без движения: завезли один раз {dd} дн. назад, повторного заказа не было" for dd in one.since_days]
+    one = one.merge(s[["sku_id", "min_pack", "price_kzt"]], on="sku_id")
+    one["reason"] = [f"Без движения: завезли один раз {dd} дн. назад, дозаказа не было" for dd in one.since_days]
+    one["frozen_kzt"] = one.min_pack * one.price_kzt
     # (3) не ставить: товар «хорошо идёт в таких же точках», но у этой точки шанс продать партию < 25%
     trap = cand[(cand.p_ok < 0.25) & (np.expm1(cand.te_type) * 0.6 > cand.min_pack / 2)].copy()
-    trap["reason"] = [f"не ставить: в среднем «{t}» берёт ~{np.expm1(te):.0f} шт, но для этой точки прогноз {u:.1f} шт/мес — партия {mp} шт не уйдёт"
+    trap["reason"] = [f"Не ставить: {PLURAL.get(t, t).lower() if t != 'АЗС' else t} обычно берут ~{np.expm1(te):.0f} шт, а эта точка — ~{u:.1f} шт/мес; партия {mp} шт пролежит {mp / max(u, 0.1):.0f}+ мес"
                       for t, te, u, mp in zip(trap.type, trap.te_type, trap.pred, trap.min_pack)]
-    dns = pd.concat([dead1[["outlet_id", "sku_id", "reason"]], one[["outlet_id", "sku_id", "reason"]],
-                     trap.sort_values("te_type", ascending=False).groupby("rep_id").head(10)[["outlet_id", "sku_id", "reason"]]])
+    trap["frozen_kzt"] = trap.risk_kzt
+    cols_ = ["outlet_id", "sku_id", "reason", "frozen_kzt"]
+    dns = pd.concat([dead1[cols_], one[cols_], trap.sort_values("te_type", ascending=False).groupby("rep_id").head(10)[cols_]])
     dns = dns.drop_duplicates(["outlet_id", "sku_id"]); dns["action"] = "do_not_sell"; dns["units"] = 0.0
 
+    frozen = dns.set_index(["outlet_id", "sku_id"]).frozen_kzt
     plan = pd.concat([cur[["outlet_id", "sku_id", "action", "units", "reason"]],
-                      new[["outlet_id", "sku_id", "action", "units", "reason"]], dns])
+                      new[["outlet_id", "sku_id", "action", "units", "reason"]], dns.drop(columns="frozen_kzt")])
     plan = plan.merge(o[["outlet_id", "rep_id"]], on="outlet_id").merge(s[["sku_id", "price_kzt", "weight_kg"]], on="sku_id")
     plan["units"] = plan.units.round(1)
     plan["amount_kzt"] = (plan.units * plan.price_kzt).round()
@@ -134,12 +144,12 @@ def main():
     assert (nn.merge(o[["outlet_id", "rep_id"]], on="outlet_id", suffixes=("", "_o")).eval("rep_id == rep_id_o")).all()
     print(plan.groupby("action").agg(rows=("units", "size"), kzt=("amount_kzt", "sum")))
 
-    export_web(o, s, reps, st, fa, prof, plan, new, cand, clog)
+    export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen)
     print("готово:", sorted(p.name for p in OUT.iterdir()))
 
 
 # ====================================================================== JSON для сайта
-def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
+def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen):
     WEB.mkdir(parents=True, exist_ok=True)
     for f in WEB.glob("*.json"):
         f.unlink()
@@ -156,6 +166,8 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
             if (r.outlet_id, r.sku_id) in extra.index:
                 e = extra.loc[(r.outlet_id, r.sku_id)]
                 row.update(p_ok=round(float(e.p_ok), 3), risk_kzt=float(e.risk_kzt), scout=bool(e.scout))
+            if r.action == "do_not_sell" and (r.outlet_id, r.sku_id) in frozen.index:
+                row["frozen_kzt"] = float(frozen.loc[(r.outlet_id, r.sku_id)])
             out.append(row)
         return out
 
@@ -171,7 +183,7 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
               "totals": {"current": tot(p, "current"), "new": tot(p, "new"), "do_not_sell_count": int(len(dn)),
                          "outlets": int((o.rep_id == rp.rep_id).sum())},
               "new": rows(p[p.action == "new"].sort_values("amount_kzt", ascending=False)),
-              "do_not_sell": rows(dn), "current": rows(p[p.action == "current"].sort_values("amount_kzt", ascending=False))}
+              "do_not_sell": rows(dn.assign(_f=[frozen.get((a, b), 0) for a, b in zip(dn.outlet_id, dn.sku_id)]).sort_values("_f", ascending=False)), "current": rows(p[p.action == "current"].sort_values("amount_kzt", ascending=False))}
         (WEB / f"rep_{rp.rep_id}.json").write_text(json.dumps(dd, ensure_ascii=False), encoding="utf-8")
         summary.append({k: dd[k] for k in ["rep_id", "rep_name", "supervisor_id", "totals"]})
     (WEB / "reps.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
