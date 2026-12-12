@@ -153,7 +153,8 @@ def main():
 def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog, frozen, dns_full=None, seas=None):
     WEB.mkdir(parents=True, exist_ok=True)
     for f in WEB.glob("*.json"):
-        f.unlink()
+        if f.name not in {"sku_images.json"}:  # статичные ассеты (фото упаковок) не трогаем
+            f.unlink()
     names = dict(zip(s.sku_id, s.name)); oi = o.set_index("outlet_id"); sk = s.set_index("sku_id")
     extra = new.set_index(["outlet_id", "sku_id"])[["p_ok", "risk_kzt", "scout"]]
     tags = dict(zip(prof.outlet_id, prof.tags))
