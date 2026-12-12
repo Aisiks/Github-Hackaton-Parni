@@ -18,12 +18,12 @@ function RepCard({ rep }: { rep: RepSummary }) {
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
         <div>
-          <dt className="text-xs text-muted-foreground">Берут сейчас</dt>
-          <dd className="font-medium tabular-nums">{fmtKztShort(t.current.amount_kzt)}</dd>
-        </div>
-        <div>
           <dt className="text-xs text-muted-foreground">Поставить</dt>
           <dd className="font-medium tabular-nums text-emerald-700">+{fmtKztShort(t.new.amount_kzt)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Берут сейчас</dt>
+          <dd className="font-medium tabular-nums">{fmtKztShort(t.current.amount_kzt)}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Не продавать</dt>

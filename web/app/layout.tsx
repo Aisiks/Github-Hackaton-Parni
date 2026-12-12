@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ru" className={cn("h-full antialiased font-sans", inter.variable)}>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+        <header className="border-b bg-background">
           <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 pt-3 pb-2">
             <Link href="/" className="flex items-baseline gap-2">
               <span className="text-lg font-bold tracking-tight">Полка</span>
