@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { fmtPct, fmtQty, fmtTimes } from "@/components/shared/format";
 import { BarList, Section, Stat, Tag } from "@/components/insights/bars";
-import { getModelQualityFull, getOutlet, getSkus, type ErrRow } from "@/lib/insights";
+import { getModelQualityFull, getOutlet, getSkus, type ErrRow } from "@/lib/explore-data";
 
 export const metadata: Metadata = { title: "Где модель ошибается · Полка" };
 

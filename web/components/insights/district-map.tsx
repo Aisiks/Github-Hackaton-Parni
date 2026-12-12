@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { fmtKztShort, fmtPct } from "@/components/shared/format";
-import type { DistrictStat } from "@/lib/insights";
+import type { DistrictStat } from "@/lib/explore-data";
 
 type Metric = "new" | "frozen" | "current";
 

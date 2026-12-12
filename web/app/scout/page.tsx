@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PlanRowCard, toLite } from "@/components/shared/plan-row";
 import { fmtKzt, fmtPct } from "@/components/shared/format";
 import { Section, Stat } from "@/components/insights/bars";
-import { getModelQualityFull, getScoutGroups } from "@/lib/insights";
+import { getModelQualityFull, getScoutGroups } from "@/lib/explore-data";
 
 export const metadata: Metadata = { title: "Слоты-разведка · Полка" };
 

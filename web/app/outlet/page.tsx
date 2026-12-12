@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OutletSearch, type OutletLite } from "@/components/insights/outlet-search";
-import { getDistrictStats, getOutlets, getRepName } from "@/lib/insights";
+import { getDistrictStats, getOutlets, getRepName } from "@/lib/explore-data";
 
 export const metadata: Metadata = { title: "Точки · Полка" };
 

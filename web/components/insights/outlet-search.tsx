@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { DistrictStat } from "@/lib/insights";
+import type { DistrictStat } from "@/lib/explore-data";
 import { DistrictMap } from "./district-map";
 
 /** [outlet_id, type, district, rep_name, profile] — компактно, чтобы 3000 точек не раздували страницу. */

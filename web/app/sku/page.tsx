@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { fmtKzt } from "@/components/shared/format";
-import { getSkus } from "@/lib/insights";
+import { getSkus } from "@/lib/explore-data";
 import type { Sku } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Товары · Полка" };
