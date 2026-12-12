@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRep, getReps } from "@/lib/data";
+import { getRep, getReps, getSkuImages } from "@/lib/data";
+import { newPack } from "@/components/shelf/items";
 import { BackLink } from "@/components/shared/back-link";
 import { StatCard } from "@/components/shared/stat-card";
 import { toLite } from "@/components/shared/plan-row";
@@ -25,6 +26,7 @@ export default async function RepPage({ params }: PageProps<"/rep/[id]">) {
   if (!rep) notFound();
 
   const t = rep.totals;
+  const images = getSkuImages();
   const nScout = rep.new.filter((r) => r.scout).length;
   const hasRisk = rep.new.some((r) => r.risk_kzt != null);
   const riskTotal = rep.new.reduce((s, r) => s + (r.risk_kzt ?? 0), 0);
@@ -69,6 +71,7 @@ export default async function RepPage({ params }: PageProps<"/rep/[id]">) {
 
       <div className="mt-10">
         <RepPlanTabs
+          newItems={rep.new.map((r) => newPack(r, images))}
           rows={{
             new: rep.new.map((r) => toLite(r)),
             current: rep.current.map((r) => toLite(r)),

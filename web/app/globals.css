@@ -151,3 +151,512 @@
     transform: rotate(0deg);
   }
 }
+
+/* ─────────────────────────────  Полка v3  ─────────────────────────────
+   Доска = фон сетки (повторяется с периодом ряда), снизу вверх:
+   нижняя грань 3 px, кромка 38 px в два тона (алюминиевый профиль, внутри ценник),
+   тёмная линия 3 px, верхняя плоскость 10 px. Пачка стоит на середине верхней плоскости.
+   Единственная тень — физическая, от пачки на полку (radial-gradient, без filter). */
+:root {
+  --shelf-top: #eef0f2;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.shelf {
+  --cm: 3.4px;
+  --board-h: 54px;
+  --clear: 34px;
+  --row-h: calc(var(--max-cm) * var(--cm) + var(--clear) + var(--board-h));
+  --col: 112px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--col);
+  grid-auto-rows: var(--row-h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--row-h) - 54px),
+    #f4f5f7 calc(var(--row-h) - 54px) calc(var(--row-h) - 49px),
+    #e4e7ea calc(var(--row-h) - 49px) calc(var(--row-h) - 44px),
+    #8a939c calc(var(--row-h) - 44px) calc(var(--row-h) - 41px),
+    #c9cfd5 calc(var(--row-h) - 41px) calc(var(--row-h) - 22px),
+    #b9c0c7 calc(var(--row-h) - 22px) calc(var(--row-h) - 3px),
+    #9aa2aa calc(var(--row-h) - 3px) var(--row-h)
+  );
+  background-attachment: local;
+}
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 640px) {
+  .shelf {
+    --cm: 4.4px;
+    --col: 128px;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(var(--col), 1fr));
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+}
+/* маленькая полка-витрина (фишки на главной) */
+.shelf.shelf-mini {
+  --cm: 2.4px;
+  --col: 52px;
+  --clear: 14px;
+  --board-h: 54px;
+}
+.shelf.shelf-mini .tag {
+  display: none;
+}
+@media (min-width: 640px) {
+  .shelf.shelf-mini {
+    --cm: 2.8px;
+    --col: 56px;
+  }
+}
+
+.shelf-cell {
+  position: relative;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.slot {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.slot:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: -2px;
+}
+
+.pack-spot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--board-h) - 7px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.pack {
+  position: relative;
+  display: block;
+  height: calc(var(--h) * var(--cm));
+  transform-origin: 50% 100%;
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 120ms ease;
+}
+.pack img {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+}
+.pack-shadow {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: -5px;
+  height: 10px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.24), rgb(0 0 0 / 0));
+}
+/* блик сверху 6%, маска — сама пачка, чтобы не светился прозрачный фон */
+.pack-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 38%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.pack[data-dusty] img {
+  filter: grayscale(0.85) contrast(0.9);
+}
+.pack[data-dusty] .pack-sheen {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .52 0 0 0 0 .47 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgb(214 210 200 / 0.28), rgb(214 210 200 / 0.08) 45%);
+}
+.pack-sticker {
+  position: absolute;
+  top: 6%;
+  right: -14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--stop);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+  transform: rotate(-10deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .slot:hover .pack {
+    transform: translateY(-4px);
+  }
+}
+.slot:active .pack {
+  transform: scale(0.97);
+}
+.pack[data-state="hidden"] {
+  opacity: 0;
+  transition: none;
+}
+.pack[data-state="lifted"] {
+  transform: translateY(-12%);
+}
+
+/* ценник в ценникодержателе кромки */
+.tag {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: calc(100% - 14px);
+  max-width: 124px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  text-align: left;
+  pointer-events: none;
+}
+.tag b {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tag small {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tag-yes {
+  background: var(--tag);
+  color: var(--tag-ink);
+}
+.tag-scout {
+  background: #fff;
+  color: #000;
+  outline: 1.5px dashed #000;
+  outline-offset: -1.5px;
+}
+.tag-stop {
+  background: #fff;
+  color: #000;
+}
+.tag-stop b {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tag-red {
+  background: var(--stop);
+  color: #fff;
+}
+
+/* ── достать пачку ── */
+.pull-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.34);
+}
+.pull-card {
+  position: absolute;
+  z-index: 51;
+  width: 320px;
+  height: 432px;
+  transform-style: preserve-3d;
+  outline: none;
+}
+.pull-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.pull-front {
+  display: grid;
+  place-items: center;
+}
+.pull-back {
+  transform: rotateY(180deg);
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #000;
+}
+.pull-card-flat .pull-back {
+  position: absolute;
+  inset: 0;
+  transform: none;
+}
+.pull-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  border-top: 3px solid #000;
+  outline: none;
+}
+
+/* этикетка на обороте — «пищевая ценность» */
+.pl {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px 18px 14px;
+  color: #000;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.pl-title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.pl-meta {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.pl-rule {
+  margin: 10px 0 2px;
+  border-top: 8px solid #000;
+}
+.pl-rule-thin {
+  margin-top: 0;
+  border-top-width: 4px;
+}
+.pl-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #000;
+}
+.pl-row > b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pl-row-flat {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+.pl-chance {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #000;
+}
+.pl-bar {
+  height: 6px;
+  overflow: hidden;
+  background: var(--tag-track);
+}
+.pl-bar > span {
+  display: block;
+  height: 100%;
+  background: #000;
+  transform-origin: 0 50%;
+}
+.pl-row-big {
+  align-items: center;
+}
+.pl-money {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800 !important;
+  line-height: 1;
+}
+.pl-sub {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.pl-stop .pl-money,
+.pl-stop-ink {
+  color: var(--stop);
+}
+.pl-why {
+  margin-top: 8px;
+  font-size: 13px;
+  text-wrap: pretty;
+}
+.pl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.pl-close {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 3px;
+  background: #000;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 160ms var(--ease-out);
+}
+.pl-close:active {
+  transform: scale(0.97);
+}
+.pl-link {
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--shelf);
+  text-underline-offset: 4px;
+}
+.pl-link:hover {
+  text-decoration-color: #000;
+}
+
+.swap-btn {
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 160ms var(--ease-out);
+}
+.swap-btn:active {
+  transform: scale(0.97);
+}
+
+/* ── обмен: красный ценник → жёлтый ── */
+.tag-flip {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46px;
+  perspective: 400px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* пачки ставятся на полку: падают на 24 px с лёгким отскоком, по очереди */
+  .shelf[data-drop] .pack {
+    animation: pack-drop 360ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+    animation-delay: calc(80ms + var(--i) * 55ms);
+  }
+  .shelf[data-swap-anim] .pack-out {
+    position: absolute;
+    bottom: 0;
+    animation: pack-out 420ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+  .shelf[data-swap-anim] .pack-in {
+    animation: pack-in 520ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+    animation-delay: calc(260ms + var(--i) * 70ms);
+  }
+  .shelf[data-swap-anim] .tag-was {
+    animation: tag-out 160ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+    animation-delay: calc(420ms + var(--i) * 70ms);
+  }
+  .shelf[data-swap-anim] .tag-now {
+    animation: tag-in 200ms var(--ease-out) backwards;
+    animation-delay: calc(580ms + var(--i) * 70ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf[data-swap-anim] .pack-out,
+  .shelf[data-swap-anim] .tag-was {
+    display: none;
+  }
+}
+.tag-flip .tag-was {
+  transform-origin: 50% 0;
+}
+.tag-flip .tag-now {
+  transform-origin: 50% 0;
+}
+@keyframes pack-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  78% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes pack-out {
+  to {
+    opacity: 0;
+    transform: translateX(-140%) rotate(-14deg);
+  }
+}
+@keyframes pack-in {
+  0% {
+    opacity: 0;
+    transform: translateX(140%) rotate(6deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translateX(-4%) rotate(-1deg);
+  }
+  82% {
+    transform: translateX(1%) rotate(0deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes tag-out {
+  to {
+    transform: translateX(-50%) rotateX(90deg);
+  }
+}
+@keyframes tag-in {
+  from {
+    transform: translateX(-50%) rotateX(-90deg);
+  }
+}

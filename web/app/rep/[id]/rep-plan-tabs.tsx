@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { StopRow, TagShelf, type PlanRowKind, type PlanRowLite } from "@/components/shared/plan-row";
+import { Shelf } from "@/components/shelf/shelf";
+import type { ShelfItem } from "@/components/shelf/items";
 import { fmtKzt, fmtQty } from "@/components/shared/format";
 
 const PAGE: Record<PlanRowKind, number> = { new: 15, current: 30, do_not_sell: 20 };
@@ -90,7 +92,17 @@ function CurrentTable({ rows }: { rows: PlanRowLite[] }) {
   );
 }
 
-function TabBody({ rows, kind, empty }: { rows: PlanRowLite[]; kind: PlanRowKind; empty: string }) {
+function TabBody({
+  rows,
+  kind,
+  empty,
+  shelf,
+}: {
+  rows: PlanRowLite[];
+  kind: PlanRowKind;
+  empty: string;
+  shelf?: ShelfItem[];
+}) {
   const page = PAGE[kind];
   const [shown, setShown] = useState(page);
   if (rows.length === 0) return <p className="py-8 text-center text-muted-foreground">{empty}</p>;
@@ -98,7 +110,9 @@ function TabBody({ rows, kind, empty }: { rows: PlanRowLite[]; kind: PlanRowKind
   const remaining = rows.length - shown;
   return (
     <>
-      {kind === "new" ? (
+      {kind === "new" && shelf && shelf.length > 0 ? (
+        <Shelf items={shelf} label="Поставить: новые постановки" />
+      ) : kind === "new" ? (
         <TagShelf rows={visible} />
       ) : kind === "current" ? (
         <CurrentTable rows={visible} />
@@ -118,7 +132,13 @@ function TabBody({ rows, kind, empty }: { rows: PlanRowLite[]; kind: PlanRowKind
   );
 }
 
-export function RepPlanTabs({ rows }: { rows: Record<PlanRowKind, PlanRowLite[]> }) {
+export function RepPlanTabs({
+  rows,
+  newItems,
+}: {
+  rows: Record<PlanRowKind, PlanRowLite[]>;
+  newItems?: (ShelfItem | null)[];
+}) {
   const [tab, setTab] = useState<PlanRowKind>("new");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -174,7 +194,17 @@ export function RepPlanTabs({ rows }: { rows: Record<PlanRowKind, PlanRowLite[]>
       </div>
       <div role="tabpanel" id={`panel-${active.kind}`} aria-labelledby={`tab-${active.kind}`} className="pt-6">
         {/* key по вкладке и запросу — сбрасывает «ещё» */}
-        <TabBody key={`${active.kind}-${q}`} rows={filtered[active.kind]} kind={active.kind} empty={q ? "Ничего не найдено." : active.empty} />
+        <TabBody
+          key={`${active.kind}-${q}`}
+          rows={filtered[active.kind]}
+          kind={active.kind}
+          empty={q ? "Ничего не найдено." : active.empty}
+          shelf={
+            active.kind === "new" && newItems
+              ? newItems.filter((it, i): it is ShelfItem => it != null && (!q || matches(rows.new[i], q)))
+              : undefined
+          }
+        />
       </div>
     </div>
   );

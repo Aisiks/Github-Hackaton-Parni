@@ -2,7 +2,7 @@
 // Файлы генерирует `python pipeline/run.py`. Цифры на сайте берутся только отсюда.
 import fs from "node:fs";
 import path from "node:path";
-import type { Amounts, ModelQuality, PlanRow, RepPlan, RepSummary, SupervisorData } from "./types";
+import type { Amounts, ModelQuality, PlanRow, RepPlan, RepSummary, SkuImage, SupervisorData, Swaps } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -91,4 +91,14 @@ export function getSupervisorRows(supervisorId: string): {
     .filter((p): p is RepPlan => p != null);
   const newRows = plans.flatMap((p) => p.new.map((r) => ({ ...r, rep_id: p.rep_id, rep_name: p.rep_name })));
   return { plans, newRows };
+}
+
+/** v3: фото упаковок и их реальная высота (sku_images.json). Нет файла → {} (полки не рисуем). */
+export function getSkuImages(): Record<string, SkuImage> {
+  return readJsonOptional<Record<string, SkuImage>>("sku_images.json") ?? {};
+}
+
+/** v3: обмен мёртвое → живое (swaps.json). */
+export function getSwaps(): Swaps | null {
+  return readJsonOptional<Swaps>("swaps.json");
 }

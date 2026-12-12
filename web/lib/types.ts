@@ -13,6 +13,8 @@ export type RepTotals = {
   do_not_sell_count: number;
   /** v1: число точек ТП */
   outlets?: number;
+  /** v3: гарантия полки — сколько стоит забрать непроданное */
+  guarantee?: Guarantee;
 };
 
 /** Элемент reps.json */
@@ -119,4 +121,36 @@ export type Sku = {
   price_kzt: number;
   weight_kg: number;
   min_pack: number;
+};
+
+/** sku_images.json: фото упаковки на прозрачном фоне и её реальная высота */
+export type SkuImage = {
+  src: string;
+  w: number;
+  h: number;
+  aspect: number;
+  /** реальная высота упаковки, см — пачки на полке рисуются в этом масштабе */
+  height_cm: number;
+};
+
+/** swaps.json → by_rep[rep_id][] : убрать мёртвый товар, поставить уверенный */
+export type Swap = {
+  rep_id: string;
+  outlet_id: string;
+  outlet_type: string;
+  district: string;
+  remove: { sku_id: string; sku_name: string; frozen_kzt: number; reason: string };
+  add: { sku_id: string; sku_name: string; units: number; amount_kzt: number; p_ok: number };
+};
+
+export type Swaps = {
+  totals: { outlets: number; frozen_released_kzt: number; added_sales_kzt: number };
+  by_rep: Record<string, Swap[]>;
+};
+
+/** reps.json → totals.guarantee */
+export type Guarantee = {
+  expected_cost_kzt: number;
+  expected_sales_kzt: number;
+  worst_case_kzt: number;
 };
