@@ -69,11 +69,12 @@ def seasonality(sh, s):
 
 # ---------------------------------------------------------------- модель
 class Model:
-    """Stage 1: потенциал по 'стоящим' парам (47k). MF: скрытая аудитория точки по остаткам.
+    """Stage 1: потенциал по 'стоящим' парам (~37k, ≥2 отгрузок). MF: скрытая аудитория точки по остаткам.
     Stage 2: на val_pairs учим поправку на перекос выбора (сколько продаст НОВАЯ постановка)."""
 
-    def __init__(self, o, s, st, k=3, lam=5.0):
+    def __init__(self, o, s, st, sh=None, k=3, lam=5.0):
         self.o, self.s, self.k, self.lam = o, s, k, lam
+        self.stk_all = st
         stk = st[st.n_ship >= 2].merge(o[["outlet_id", "cat0", "type", "district", "locality", "area_m2", "checkouts",
                                           "is_key_account", "new"]], on="outlet_id").merge(s[["sku_id", "group", "price_kzt"]], on="sku_id")
         stk["te"] = stk.groupby(["sku_id", "cat0"]).lq.transform("median")
@@ -89,6 +90,8 @@ class Model:
         self.gshare = gq.div(gq.sum(1), axis=0).add_prefix("sh_")
         self._fit_mf()
         self._fit_stage1()
+        if sh is not None:
+            self.placements(sh)
 
     # --- MF по остаткам (только наблюдаемые клетки)
     def _fit_mf(self, iters=25):
@@ -149,24 +152,56 @@ class Model:
     S2_COLS = ["group", "price_kzt", "min_pack", "type", "district", "locality", "area_m2", "checkouts", "is_key_account", "new", "age_m",
                "o_tot", "o_nsku", "sh_Импульс", "sh_Корма для животных", "sh_Напитки и энергетики", "sh_Снеки", "sh_Шоколад плиточный",
                "te_type", "te_dist", "te_sku", "o_res", "og_res", "s1", "mf", "base_rule", "sku_id"]
+    PAR2 = dict(n_estimators=700, learning_rate=0.03, num_leaves=15, min_child_samples=20, subsample=0.8, subsample_freq=1,
+                colsample_bytree=0.7, objective="l2", verbose=-1, n_jobs=2)
+    W_PLACEMENTS = 0.2   # вес постановок внутри года (их выбирали ТП → перекос) относительно чистых val-пар
+    W_RULE = 0.2         # доля простого правила в итоговом прогнозе
 
-    def X2(self, f):
+    def X2(self, f, src=0):
         X = f[self.S2_COLS].copy()
         for c in CAT_COLS:
             X[c] = pd.Categorical(X[c], categories=self.cats[c])
+        X["src"] = src
         return X
 
-    PAR2 = dict(n_estimators=700, learning_rate=0.03, num_leaves=15, min_child_samples=20, subsample=0.8, subsample_freq=1,
-                colsample_bytree=0.7, objective="l2", verbose=-1, n_jobs=2)
+    def placements(self, sh):
+        """Естественные эксперименты: постановки ТП внутри года в старые точки, цель = средние отгрузки 2–4 месяца после первого завоза."""
+        net = sh[sh.doc_type == "отгрузка"].groupby(["outlet_id", "sku_id", "m"]).units.sum().unstack(fill_value=0)
+        cols = list(net.columns)
+        st = self.stk_all
+        fm = st.set_index(["outlet_id", "sku_id"])["first"].dt.to_period("M")
+        oldo = set(self.o[self.o.new == 0].outlet_id); rows = []
+        for (a, b), f_ in fm.items():
+            i = cols.index(f_)
+            if 2 <= i <= len(cols) - 4 and a in oldo:
+                rows.append((a, b, float(net.loc[(a, b)].iloc[i + 1:i + 4].mean())))
+        pl = pd.DataFrame(rows, columns=["outlet_id", "sku_id", "y"])
+        self.Xp = self.X2(self.features(pl), src=1); self.yp = np.log1p(pl.y.values)
+        return pl
+
+    # --- простое правило: медиана типа × сила точки × поправка на перекос по группе и типу
+    def fit_rule(self, f, ly):
+        r = ly - f.base_rule.values
+        self.bg = pd.Series(r).groupby(f.group.values).median()
+        self.bt = pd.Series(r - f.group.map(self.bg).values).groupby(f.cat0.values).median()
+
+    def rule_log(self, f):
+        return f.base_rule.values + f.group.map(self.bg).fillna(0).values + f.cat0.map(self.bt).fillna(0).values
+
+    def train_stage2(self, f, ly, seeds=(0, 1, 2)):
+        X = pd.concat([self.X2(f), self.Xp]); yy = np.r_[ly, self.yp]
+        w = np.r_[np.ones(len(f)), np.full(len(self.Xp), self.W_PLACEMENTS)]
+        self.m2 = [lgb.LGBMRegressor(**self.PAR2, random_state=SEED + sd).fit(X, yy, sample_weight=w) for sd in seeds]
+        self.fit_rule(f, ly)
+        return self
 
     def fit_stage2(self, pairs, y, seeds=(0, 1, 2)):
-        X = self.X2(self.features(pairs))
-        self.m2 = [lgb.LGBMRegressor(**self.PAR2, random_state=SEED + sd).fit(X, np.log1p(y)) for sd in seeds]
-        return self
+        return self.train_stage2(self.features(pairs), np.log1p(y), seeds)
 
     def predict_log(self, f):
         X = self.X2(f)
-        return np.mean([m.predict(X) for m in self.m2], axis=0)
+        m = np.mean([mm.predict(X) for mm in self.m2], axis=0)
+        return (1 - self.W_RULE) * m + self.W_RULE * self.rule_log(f)
 
 
 def score(pred, y):

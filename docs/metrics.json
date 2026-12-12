@@ -15,49 +15,49 @@
    "pred_to_fact": 0.73
   },
   "model": {
-   "x_err": 1.668,
-   "mae_log": 0.5115,
-   "wape": 0.581,
-   "in30": 0.334,
+   "x_err": 1.641,
+   "mae_log": 0.4954,
+   "wape": 0.507,
+   "in30": 0.358,
    "pred_to_fact": 0.77
   }
  },
- "sigma_log": 0.659,
+ "sigma_log": 0.639,
  "by_group": {
   "Импульс": {
    "n": 400,
    "starter": 2.236,
    "simple_rule": 1.585,
-   "model": 1.477,
-   "model_pred_to_fact": 0.93
+   "model": 1.499,
+   "model_pred_to_fact": 0.82
   },
   "Корма для животных": {
    "n": 400,
    "starter": 3.945,
    "simple_rule": 2.109,
-   "model": 1.998,
-   "model_pred_to_fact": 0.48
+   "model": 1.932,
+   "model_pred_to_fact": 0.59
   },
   "Напитки и энергетики": {
    "n": 400,
    "starter": 2.559,
    "simple_rule": 1.813,
-   "model": 1.647,
-   "model_pred_to_fact": 0.94
+   "model": 1.584,
+   "model_pred_to_fact": 0.92
   },
   "Снеки": {
    "n": 400,
    "starter": 2.394,
    "simple_rule": 1.648,
-   "model": 1.604,
-   "model_pred_to_fact": 0.9
+   "model": 1.561,
+   "model_pred_to_fact": 0.82
   },
   "Шоколад плиточный": {
    "n": 400,
    "starter": 2.236,
    "simple_rule": 1.803,
-   "model": 1.656,
-   "model_pred_to_fact": 0.79
+   "model": 1.662,
+   "model_pred_to_fact": 0.81
   }
  },
  "by_type": {
@@ -65,50 +65,50 @@
    "n": 176,
    "starter": 2.501,
    "simple_rule": 1.906,
-   "model": 1.766,
-   "model_pred_to_fact": 0.82
+   "model": 1.727,
+   "model_pred_to_fact": 0.81
   },
   "кафе": {
    "n": 125,
    "starter": 2.783,
    "simple_rule": 1.754,
-   "model": 1.643,
-   "model_pred_to_fact": 0.95
+   "model": 1.636,
+   "model_pred_to_fact": 0.84
   },
   "киоск": {
    "n": 255,
    "starter": 2.985,
    "simple_rule": 1.673,
-   "model": 1.581,
-   "model_pred_to_fact": 0.84
+   "model": 1.556,
+   "model_pred_to_fact": 0.8
   },
   "магазин у дома": {
    "n": 967,
    "starter": 2.592,
    "simple_rule": 1.777,
-   "model": 1.665,
-   "model_pred_to_fact": 0.82
+   "model": 1.649,
+   "model_pred_to_fact": 0.75
   },
   "продуктовый": {
    "n": 366,
    "starter": 2.612,
    "simple_rule": 1.771,
-   "model": 1.655,
-   "model_pred_to_fact": 0.85
+   "model": 1.634,
+   "model_pred_to_fact": 0.79
   },
   "сеть": {
    "n": 18,
    "starter": 2.239,
    "simple_rule": 2.659,
-   "model": 2.539,
-   "model_pred_to_fact": 0.44
+   "model": 1.723,
+   "model_pred_to_fact": 0.7
   },
   "супермаркет": {
    "n": 93,
    "starter": 1.97,
    "simple_rule": 1.873,
-   "model": 1.71,
-   "model_pred_to_fact": 1.0
+   "model": 1.666,
+   "model_pred_to_fact": 0.89
   }
  },
  "by_new": {
@@ -116,15 +116,15 @@
    "n": 1700,
    "starter": 2.649,
    "simple_rule": 1.774,
-   "model": 1.654,
+   "model": 1.631,
    "model_pred_to_fact": 0.78
   },
   "1": {
    "n": 300,
    "starter": 2.396,
    "simple_rule": 1.835,
-   "model": 1.748,
-   "model_pred_to_fact": 0.73
+   "model": 1.698,
+   "model_pred_to_fact": 0.71
   }
  },
  "bias_by_group": {
@@ -166,10 +166,10 @@
   }
  },
  "n_categories": {
-  "3": 1.45,
-  "4": 1.381,
-  "5": 1.343,
-  "6": 1.318,
+  "3": 1.733,
+  "4": 1.687,
+  "5": 1.667,
+  "6": 1.658,
   "type_only_starter": 2.609
  },
  "top_misses": [
@@ -179,8 +179,8 @@
    "type": "магазин у дома",
    "district": "Р18",
    "fact": 53.5,
-   "forecast": 2.1,
-   "x_off": 17.7
+   "forecast": 2.3,
+   "x_off": 16.6
   },
   {
    "outlet_id": "O1847",
@@ -189,16 +189,16 @@
    "district": "Р17",
    "fact": 27.5,
    "forecast": 0.9,
-   "x_off": 15.0
+   "x_off": 14.8
   },
   {
-   "outlet_id": "O2856",
-   "sku": "Корм для кошек сухой 400 г",
-   "type": "магазин у дома",
-   "district": "Р07",
-   "fact": 29.0,
-   "forecast": 1.0,
-   "x_off": 14.9
+   "outlet_id": "O0614",
+   "sku": "Лакомство для кошек 60 г",
+   "type": "продуктовый",
+   "district": "Р12",
+   "fact": 80.5,
+   "forecast": 5.5,
+   "x_off": 12.6
   }
  ],
  "do_not_sell_backtest": {
@@ -231,29 +231,29 @@
   "n": 10507,
   "dead_share": 0.444,
   "dead_by_expected_packs": {
-   "<0.5": 0.82,
-   "0.5-1": 0.57,
-   "1-2": 0.36,
-   "2-4": 0.12,
-   ">4": 0.03
+   "<0.5": 0.91,
+   "0.5-1": 0.63,
+   "1-2": 0.26,
+   "2-4": 0.05,
+   ">4": 0.01
   }
  },
  "stability": {
-  "changed_share": 0.28,
-  "moved_2plus_share": 0.028,
-  "outlets_any_change_share": 0.985,
+  "changed_share": 0.235,
+  "moved_2plus_share": 0.018,
+  "outlets_any_change_share": 0.977,
   "by_reason": {
    "новая точка: мало истории": {
     "n": 10058,
-    "changed_share": 0.512
+    "changed_share": 0.474
    },
    "обычная пара": {
     "n": 102624,
-    "changed_share": 0.251
+    "changed_share": 0.204
    },
    "товар появился в точке в ноябре": {
     "n": 1518,
-    "changed_share": 0.727
+    "changed_share": 0.735
    }
   }
  }

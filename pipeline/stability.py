@@ -12,7 +12,7 @@ from run import DATA, ROOT, N_CAT  # noqa: E402
 
 def categories(o, s, sh, val, hist_end):
     st = pair_stats(sh[sh.date <= hist_end], hist_end)
-    M = Model(o, s, st).fit_stage2(val, val.units_per_month.values)
+    M = Model(o, s, st, sh[sh.date <= hist_end]).fit_stage2(val, val.units_per_month.values)
     allp = pd.MultiIndex.from_product([o.outlet_id, s.sku_id], names=["outlet_id", "sku_id"]).to_frame(index=False)
     fa = M.features(allp)
     fa["pred"] = np.clip(np.expm1(M.predict_log(fa)), 0, None)

@@ -16,7 +16,7 @@ d = load(DATA)
 o, s, val = d["outlets"], d["skus"], d["val_pairs"]
 sh, _ = clean(d["shipments"], s)
 st = pair_stats(sh)
-M = Model(o, s, st)
+M = Model(o, s, st, sh)
 fv = M.features(val)
 y = val.units_per_month.values
 ly = np.log1p(y)
@@ -34,16 +34,10 @@ p_base = np.array([rate.get((sk, c), skm.get(sk, 0)) for sk, c in zip(fv.sku_id,
 # ---------- 2. Простое правило: медиана типа точки × сила точки × поправка на перекос по группе и типу (CV)
 groups = fv.outlet_id.values
 p_rule = np.zeros(len(fv)); oof = np.zeros(len(fv))
-X = M.X2(fv)
 for tr, te in GroupKFold(5).split(fv, ly, groups):
-    r = ly[tr] - fv.base_rule.values[tr]
-    bg = pd.Series(r).groupby(fv.group.values[tr]).median()
-    r2 = r - fv.group.iloc[tr].map(bg).values
-    bt = pd.Series(r2).groupby(fv.cat0.values[tr]).median()
-    p_rule[te] = np.expm1(fv.base_rule.values[te] + fv.group.iloc[te].map(bg).fillna(0).values + fv.cat0.iloc[te].map(bt).fillna(0).values)
-    for sd in (0, 1, 2):
-        m = lgb.LGBMRegressor(**M.PAR2, random_state=SEED + sd).fit(X.iloc[tr], ly[tr])
-        oof[te] += m.predict(X.iloc[te]) / 3
+    M.train_stage2(fv.iloc[tr], ly[tr])
+    p_rule[te] = np.expm1(M.rule_log(fv.iloc[te]))
+    oof[te] = M.predict_log(fv.iloc[te])
 p_model = np.clip(np.expm1(oof), 0, None)
 sigma = float(np.std(oof - ly))
 
@@ -81,6 +75,9 @@ for k, gg in v.groupby("group"):
 # ---------- 5. Число категорий: прокси S2 — прогноз пары медианой потенциала её категории
 allp = pd.MultiIndex.from_product([o.outlet_id, s.sku_id], names=["outlet_id", "sku_id"]).to_frame(index=False)
 fa = M.features(allp); M.fit_stage2(val, y); fa["pred"] = np.clip(np.expm1(M.predict_log(fa)), 0, None)
+# честно: val-пары категоризируем их out-of-fold прогнозом (иначе модель «помнит» их ответ)
+vi_ = pd.MultiIndex.from_frame(fv[["outlet_id", "sku_id"]]); fi_ = pd.MultiIndex.from_frame(fa[["outlet_id", "sku_id"]])
+fa.loc[fi_.isin(vi_), "pred"] = pd.Series(p_model, index=vi_).reindex(fi_[fi_.isin(vi_)]).values
 obs = st[st.n_ship >= 2].set_index(["outlet_id", "sku_id"]).q
 fa["pot"] = obs.reindex(pd.MultiIndex.from_frame(fa[["outlet_id", "sku_id"]])).values
 fa["pot"] = fa.pot.fillna(fa.pred)

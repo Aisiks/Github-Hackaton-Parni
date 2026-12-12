@@ -31,7 +31,7 @@ def main():
     seas = seasonality(sh, s)
 
     # ---------------- модель
-    M = Model(o, s, st).fit_stage2(val, val.units_per_month.values)
+    M = Model(o, s, st, sh).fit_stage2(val, val.units_per_month.values)
     allp = pd.MultiIndex.from_product([o.outlet_id, s.sku_id], names=["outlet_id", "sku_id"]).to_frame(index=False)
     fa = M.features(allp)
     fa["pred"] = np.clip(np.expm1(M.predict_log(fa)), 0, None)
@@ -44,6 +44,9 @@ def main():
     obs = st[st.n_ship >= 2].set_index(["outlet_id", "sku_id"]).q
     fa["pot"] = obs.reindex(pd.MultiIndex.from_frame(fa[["outlet_id", "sku_id"]])).values
     fa["pot_src"] = np.where(np.isnan(fa.pot), "прогноз", "факт")
+    # для val-пар потенциал известен (ответ дан организаторами) — используем его, это разрешено правилами
+    vy = val.set_index(["outlet_id", "sku_id"]).units_per_month
+    fa["pot"] = fa.pot.fillna(pd.Series(vy.reindex(pd.MultiIndex.from_frame(fa[["outlet_id", "sku_id"]])).values, index=fa.index))
     fa["pot"] = fa.pot.fillna(fa.pred)
     letters = list("ABCDEF")[:N_CAT]
     fa["category"] = "KA"
