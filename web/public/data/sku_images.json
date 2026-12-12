@@ -1,0 +1,282 @@
+{
+"S01": {
+"src": "/img/sku/S01.webp",
+"w": 300,
+"h": 640,
+"aspect": 0.469,
+"height_cm": 14
+},
+"S02": {
+"src": "/img/sku/S02.webp",
+"w": 316,
+"h": 640,
+"aspect": 0.494,
+"height_cm": 14
+},
+"S03": {
+"src": "/img/sku/S03.webp",
+"w": 351,
+"h": 640,
+"aspect": 0.548,
+"height_cm": 13
+},
+"S04": {
+"src": "/img/sku/S04.webp",
+"w": 305,
+"h": 640,
+"aspect": 0.477,
+"height_cm": 14
+},
+"S05": {
+"src": "/img/sku/S05.webp",
+"w": 427,
+"h": 640,
+"aspect": 0.667,
+"height_cm": 7
+},
+"S06": {
+"src": "/img/sku/S06.webp",
+"w": 418,
+"h": 640,
+"aspect": 0.653,
+"height_cm": 7
+},
+"S07": {
+"src": "/img/sku/S07.webp",
+"w": 449,
+"h": 640,
+"aspect": 0.702,
+"height_cm": 13
+},
+"S08": {
+"src": "/img/sku/S08.webp",
+"w": 443,
+"h": 640,
+"aspect": 0.692,
+"height_cm": 12
+},
+"S09": {
+"src": "/img/sku/S09.webp",
+"w": 466,
+"h": 640,
+"aspect": 0.728,
+"height_cm": 6
+},
+"S10": {
+"src": "/img/sku/S10.webp",
+"w": 454,
+"h": 640,
+"aspect": 0.709,
+"height_cm": 7
+},
+"S11": {
+"src": "/img/sku/S11.webp",
+"w": 342,
+"h": 640,
+"aspect": 0.534,
+"height_cm": 17
+},
+"S12": {
+"src": "/img/sku/S12.webp",
+"w": 346,
+"h": 640,
+"aspect": 0.541,
+"height_cm": 17
+},
+"S13": {
+"src": "/img/sku/S13.webp",
+"w": 337,
+"h": 640,
+"aspect": 0.527,
+"height_cm": 17
+},
+"S14": {
+"src": "/img/sku/S14.webp",
+"w": 358,
+"h": 640,
+"aspect": 0.559,
+"height_cm": 18
+},
+"S15": {
+"src": "/img/sku/S15.webp",
+"w": 364,
+"h": 640,
+"aspect": 0.569,
+"height_cm": 14
+},
+"S16": {
+"src": "/img/sku/S16.webp",
+"w": 362,
+"h": 640,
+"aspect": 0.566,
+"height_cm": 17
+},
+"S17": {
+"src": "/img/sku/S17.webp",
+"w": 342,
+"h": 640,
+"aspect": 0.534,
+"height_cm": 17
+},
+"S18": {
+"src": "/img/sku/S18.webp",
+"w": 516,
+"h": 640,
+"aspect": 0.806,
+"height_cm": 20
+},
+"S19": {
+"src": "/img/sku/S19.webp",
+"w": 240,
+"h": 640,
+"aspect": 0.375,
+"height_cm": 17
+},
+"S20": {
+"src": "/img/sku/S20.webp",
+"w": 244,
+"h": 640,
+"aspect": 0.381,
+"height_cm": 13
+},
+"S21": {
+"src": "/img/sku/S21.webp",
+"w": 234,
+"h": 640,
+"aspect": 0.366,
+"height_cm": 17
+},
+"S22": {
+"src": "/img/sku/S22.webp",
+"w": 198,
+"h": 640,
+"aspect": 0.309,
+"height_cm": 22
+},
+"S23": {
+"src": "/img/sku/S23.webp",
+"w": 195,
+"h": 640,
+"aspect": 0.305,
+"height_cm": 32
+},
+"S24": {
+"src": "/img/sku/S24.webp",
+"w": 348,
+"h": 640,
+"aspect": 0.544,
+"height_cm": 10
+},
+"S25": {
+"src": "/img/sku/S25.webp",
+"w": 203,
+"h": 640,
+"aspect": 0.317,
+"height_cm": 22
+},
+"S26": {
+"src": "/img/sku/S26.webp",
+"w": 205,
+"h": 640,
+"aspect": 0.32,
+"height_cm": 21
+},
+"S27": {
+"src": "/img/sku/S27.webp",
+"w": 475,
+"h": 640,
+"aspect": 0.742,
+"height_cm": 20
+},
+"S28": {
+"src": "/img/sku/S28.webp",
+"w": 468,
+"h": 640,
+"aspect": 0.731,
+"height_cm": 28
+},
+"S29": {
+"src": "/img/sku/S29.webp",
+"w": 457,
+"h": 640,
+"aspect": 0.714,
+"height_cm": 16
+},
+"S30": {
+"src": "/img/sku/S30.webp",
+"w": 461,
+"h": 640,
+"aspect": 0.72,
+"height_cm": 15
+},
+"S31": {
+"src": "/img/sku/S31.webp",
+"w": 456,
+"h": 640,
+"aspect": 0.713,
+"height_cm": 20
+},
+"S32": {
+"src": "/img/sku/S32.webp",
+"w": 436,
+"h": 640,
+"aspect": 0.681,
+"height_cm": 19
+},
+"S33": {
+"src": "/img/sku/S33.webp",
+"w": 465,
+"h": 640,
+"aspect": 0.727,
+"height_cm": 19
+},
+"S34": {
+"src": "/img/sku/S34.webp",
+"w": 434,
+"h": 640,
+"aspect": 0.678,
+"height_cm": 15
+},
+"S35": {
+"src": "/img/sku/S35.webp",
+"w": 427,
+"h": 640,
+"aspect": 0.667,
+"height_cm": 25
+},
+"S36": {
+"src": "/img/sku/S36.webp",
+"w": 440,
+"h": 640,
+"aspect": 0.688,
+"height_cm": 15
+},
+"S37": {
+"src": "/img/sku/S37.webp",
+"w": 424,
+"h": 640,
+"aspect": 0.662,
+"height_cm": 32
+},
+"S38": {
+"src": "/img/sku/S38.webp",
+"w": 438,
+"h": 640,
+"aspect": 0.684,
+"height_cm": 15
+},
+"S39": {
+"src": "/img/sku/S39.webp",
+"w": 436,
+"h": 640,
+"aspect": 0.681,
+"height_cm": 15
+},
+"S40": {
+"src": "/img/sku/S40.webp",
+"w": 452,
+"h": 640,
+"aspect": 0.706,
+"height_cm": 42
+}
+}
