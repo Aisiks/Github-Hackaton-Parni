@@ -1,7 +1,6 @@
 data/*.csv
 data/*.zip
 submission/
-web/public/data/
 node_modules/
 .next/
 out/

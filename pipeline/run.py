@@ -172,9 +172,9 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
                          "outlets": int((o.rep_id == rp.rep_id).sum())},
               "new": rows(p[p.action == "new"].sort_values("amount_kzt", ascending=False)),
               "do_not_sell": rows(dn), "current": rows(p[p.action == "current"].sort_values("amount_kzt", ascending=False))}
-        (WEB / f"rep_{rp.rep_id}.json").write_text(json.dumps(dd, ensure_ascii=False))
+        (WEB / f"rep_{rp.rep_id}.json").write_text(json.dumps(dd, ensure_ascii=False), encoding="utf-8")
         summary.append({k: dd[k] for k in ["rep_id", "rep_name", "supervisor_id", "totals"]})
-    (WEB / "reps.json").write_text(json.dumps(summary, ensure_ascii=False))
+    (WEB / "reps.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
 
     # супервайзеры
     sv = []
@@ -186,7 +186,7 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
                    "top_new": rows(nn),
                    "top_risks": [{"rep_id": r, "rep_name": n, "do_not_sell_count": int(c["do_not_sell_count"])}
                                  for r, n, c in sorted(zip(g.rep_id, g.rep_name, g.totals), key=lambda x: -x[2]["do_not_sell_count"])[:5]]})
-    (WEB / "supervisors.json").write_text(json.dumps(sv, ensure_ascii=False))
+    (WEB / "supervisors.json").write_text(json.dumps(sv, ensure_ascii=False), encoding="utf-8")
 
     # паспорта точек
     stn = st[st.n_ship >= 2]
@@ -197,7 +197,7 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
                 "area_m2": None if pd.isna(r.area_m2) else float(r.area_m2), "is_key_account": int(r.is_key_account),
                 "is_new": bool(r.new), "rep_id": r.rep_id, "profile": tags.get(r.outlet_id, []), "top_skus": top_map.get(r.outlet_id, [])}
                for r in o.itertuples()]
-    (WEB / "outlets.json").write_text(json.dumps(outlets, ensure_ascii=False))
+    (WEB / "outlets.json").write_text(json.dumps(outlets, ensure_ascii=False), encoding="utf-8")
 
     # категории по товарам: фраза = чем категория ОТЛИЧАЕТСЯ (тип / район / аудитория / местность, «в N раз чаще обычного»)
     dims = o[["outlet_id", "type", "district", "locality"]].copy()
@@ -233,13 +233,13 @@ def export_web(o, s, reps, st, fa, prof, plan, new, cand, clog):
                          "p25": round(float(gc.pot.quantile(.25)), 1), "p75": round(float(gc.pot.quantile(.75)), 1),
                          "share_stocked": round(float((gc.pot_src == "факт").mean()), 2), "example_outlet": ex})
         (WEB / f"categories_{sku_id}.json").write_text(json.dumps(
-            {"sku_id": sku_id, "sku_name": names[sku_id], "group": sk.at[sku_id, "group"], "categories": cats}, ensure_ascii=False))
-    (WEB / "skus.json").write_text(json.dumps(s.to_dict("records"), ensure_ascii=False))
+            {"sku_id": sku_id, "sku_name": names[sku_id], "group": sk.at[sku_id, "group"], "categories": cats}, ensure_ascii=False), encoding="utf-8")
+    (WEB / "skus.json").write_text(json.dumps(s.to_dict("records"), ensure_ascii=False), encoding="utf-8")
     # качество модели: пишет evaluate.py (если запускали) — здесь только очистка
     mq = WEB / "model_quality.json"
-    q = json.loads((ROOT / "docs" / "metrics.json").read_text()) if (ROOT / "docs" / "metrics.json").exists() else {}
+    q = json.loads((ROOT / "docs" / "metrics.json").read_text(encoding="utf-8")) if (ROOT / "docs" / "metrics.json").exists() else {}
     q["cleaning"] = clog
-    mq.write_text(json.dumps(q, ensure_ascii=False))
+    mq.write_text(json.dumps(q, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

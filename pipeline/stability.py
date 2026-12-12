@@ -39,5 +39,5 @@ res = {"changed_share": round(float((j.moved > 0).mean()), 3), "moved_2plus_shar
        "outlets_any_change_share": round(float(j.groupby(level="outlet_id").moved.max().gt(0).mean()), 3),
        "by_reason": {k: {"n": int(len(g)), "changed_share": round(float((g.moved > 0).mean()), 3)} for k, g in j.groupby("why")}}
 p = ROOT / "docs" / "metrics.json"
-m = json.loads(p.read_text()); m["stability"] = res; p.write_text(json.dumps(m, ensure_ascii=False, indent=1))
-print(json.dumps(res, ensure_ascii=False, indent=1))
+m = json.loads(p.read_text(encoding="utf-8")); m["stability"] = res; p.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+print(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")

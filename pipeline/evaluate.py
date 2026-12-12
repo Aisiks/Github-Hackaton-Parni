@@ -126,5 +126,5 @@ bins = pd.cut(pl.packs, [0, 0.5, 1, 2, 4, 1e9], labels=["<0.5", "0.5-1", "1-2", 
 res["placements"] = {"n": int(len(pl)), "dead_share": round(float(pl.dead.mean()), 3),
                      "dead_by_expected_packs": {str(k): round(float(x), 2) for k, x in pl.groupby(bins, observed=True).dead.mean().items()}}
 
-(ROOT / "docs" / "metrics.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
-print(json.dumps(res, ensure_ascii=False, indent=1))
+(ROOT / "docs" / "metrics.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+print(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
