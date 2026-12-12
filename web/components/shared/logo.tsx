@@ -1,14 +1,12 @@
-/** Знак «Полка»: две полки, на нижней — зелёный «новый» товар. */
+/** Знак «Полка»: жёлтый ценник на серой кромке. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
-      <rect width="28" height="28" rx="8" fill="#16181d" />
-      <rect x="6" y="9" width="5" height="4" rx="1" fill="#f7f5f0" />
-      <rect x="12" y="8" width="4" height="5" rx="1" fill="#f7f5f0" />
-      <rect x="5" y="13" width="18" height="1.5" rx="0.75" fill="#f7f5f0" />
-      <rect x="6" y="17" width="4" height="4" rx="1" fill="#f7f5f0" />
-      <rect x="11" y="16" width="6" height="5" rx="1" fill="#0f7b53" stroke="#f7f5f0" strokeWidth="0.8" />
-      <rect x="5" y="21" width="18" height="1.5" rx="0.75" fill="#f7f5f0" />
+      <rect x="0" y="2" width="28" height="5" fill="#b9c0c7" />
+      <rect x="0" y="2" width="28" height="1.5" fill="#8a939c" />
+      <rect x="5" y="7" width="18" height="19" rx="2" fill="#ffd400" />
+      <rect x="8" y="17" width="12" height="4" fill="#3d3300" />
+      <rect x="8" y="11" width="7" height="1.5" fill="#3d3300" />
     </svg>
   );
 }

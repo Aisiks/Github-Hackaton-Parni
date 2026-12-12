@@ -3,26 +3,26 @@
 @import "shadcn/tailwind.css";
 
 /*
-  Айдентика «Полка».
-  Фон тёплый off-white, текст почти чёрный, ОДИН акцент — зелёный (деньги / «поставить»).
-  Янтарный — риск, приглушённый красный — «не продавать». Сетка отступов 8 px.
+  «Полка»: полка магазина, постановка — ценник.
+  Белый фон, чёрный текст, жёлтый ценник, серая кромка полки, красный — только «не продавать».
+  Одна гарнитура Fira Sans: Extra Condensed 800 — деньги и главные цифры, обычная 400/500 — всё остальное.
+  Теней нет, скругление не больше 3 px.
 */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-unbounded), var(--font-golos), ui-sans-serif, sans-serif;
-  --font-heading: var(--font-display);
+  --font-sans: var(--font-fira), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fira-xc), var(--font-fira), ui-sans-serif, sans-serif;
+  --font-heading: var(--font-sans);
 
   /* смысловые цвета */
-  --color-money: var(--money);
-  --color-money-soft: var(--money-soft);
-  --color-risk: var(--risk);
-  --color-risk-ink: var(--risk-ink);
-  --color-risk-soft: var(--risk-soft);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-tag-track: var(--tag-track);
+  --color-shelf: var(--shelf);
+  --color-shelf-edge: var(--shelf-edge);
   --color-stop: var(--stop);
-  --color-stop-soft: var(--stop-soft);
   --color-ink: var(--foreground);
   --color-paper: var(--background);
 
@@ -49,55 +49,57 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* скругления 8 → 20 px */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
-  --radius-4xl: 32px;
+  /* скругление — максимум 3 px на всём сайте (rounded-full оставлен только для точек-маркеров) */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
+  --radius-4xl: 3px;
+}
 
-  /* мягкие тени */
-  --shadow-card: 0 1px 2px rgb(22 24 29 / 0.04), 0 8px 24px -12px rgb(22 24 29 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(22 24 29 / 0.05), 0 16px 32px -16px rgb(22 24 29 / 0.22);
+/* теней нет вообще */
+@theme {
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
 }
 
 :root {
-  --background: #f7f5f0;
-  --foreground: #16181d;
+  --background: #ffffff;
+  --foreground: #000000;
 
-  --money: #0f7b53;
-  --money-soft: #e2f1e9;
-  --risk: #c77700;
-  /* текст на янтарном фоне — темнее, чтобы читался (контраст ≥ 4.5) */
-  --risk-ink: #8a5200;
-  --risk-soft: #fbefd9;
-  --stop: #b4372f;
-  --stop-soft: #f6e4e1;
+  --tag: #ffd400;
+  --tag-ink: #3d3300;
+  --tag-track: #e6bf00;
+  --shelf: #b9c0c7;
+  --shelf-edge: #8a939c;
+  --stop: #e2231a;
 
   --card: #ffffff;
-  --card-foreground: #16181d;
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: #16181d;
-  --primary: #16181d;
+  --popover-foreground: #000000;
+  --primary: #000000;
   --primary-foreground: #ffffff;
-  --secondary: #eeebe4;
-  --secondary-foreground: #16181d;
-  --muted: #eeebe4;
-  --muted-foreground: #5d6068;
-  --accent: #e8e4da;
-  --accent-foreground: #16181d;
-  --destructive: #b4372f;
-  --border: #e3dfd5;
-  --input: #e3dfd5;
-  --ring: #0f7b53;
-  --chart-1: #0f7b53;
-  --chart-2: #c77700;
-  --chart-3: #b4372f;
-  --chart-4: #5d6068;
-  --chart-5: #16181d;
-  --radius: 16px;
+  --secondary: #f1f2f4;
+  --secondary-foreground: #000000;
+  --muted: #f1f2f4;
+  --muted-foreground: #4a5057;
+  --accent: #f1f2f4;
+  --accent-foreground: #000000;
+  --destructive: #e2231a;
+  --border: #dde1e5;
+  --input: #b9c0c7;
+  --ring: #000000;
+  --chart-1: #ffd400;
+  --chart-2: #000000;
+  --chart-3: #e2231a;
+  --chart-4: #8a939c;
+  --chart-5: #4a5057;
+  --radius: 3px;
 }
 
 @layer base {
@@ -107,17 +109,17 @@
   html {
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
+    /* загружены только 400/500: полужирный берёт 500, а не рисует поддельный */
+    font-synthesis: none;
   }
   body {
     @apply bg-background text-foreground;
-    /* все цифры — моноширинные */
     font-variant-numeric: tabular-nums;
   }
   h1,
   h2,
   h3 {
-    @apply font-display;
-    letter-spacing: -0.01em;
+    font-weight: 500;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -125,22 +127,27 @@
   }
 }
 
-/* count-up: с JS число скрыто до гидрации; страховка — показать через 1,2 с в любом случае */
-html[data-js] [data-countup="pending"] {
-  visibility: hidden;
-  animation: countup-reveal 0s linear 1.2s forwards;
-}
-@keyframes countup-reveal {
-  to {
-    visibility: visible;
+/*
+  Единственная анимация сайта: ценники на главной один раз «повисают» на кромке полки —
+  лёгкое качание от −3° к 0, ось — верхний край, по очереди. Без prefers-reduced-motion — не качаются.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .tag-hang {
+    transform-origin: 50% 0;
+    animation: tag-hang 640ms cubic-bezier(0.3, 0.6, 0.35, 1) both;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0ms !important;
-    animation-duration: 0ms !important;
+@keyframes tag-hang {
+  0% {
+    transform: rotate(-3deg);
+  }
+  45% {
+    transform: rotate(1.4deg);
+  }
+  75% {
+    transform: rotate(-0.5deg);
+  }
+  100% {
+    transform: rotate(0deg);
   }
 }

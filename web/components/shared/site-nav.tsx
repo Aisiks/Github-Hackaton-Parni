@@ -20,11 +20,12 @@ function isActive(pathname: string, item: NavItem): boolean {
   return item.match.some((m) => (m === "/" ? p === "/" : p === m || p.startsWith(`${m}/`)));
 }
 
+/** Разделы — текстом; активный подчёркнут чёрной линией 3 px, как кромка. */
 export function SiteNav() {
   const pathname = usePathname() ?? "/";
   return (
     <nav aria-label="Разделы" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-      <ul className="flex w-max gap-2">
+      <ul className="flex w-max gap-5">
         {NAV.map((item) => {
           const active = isActive(pathname, item);
           return (
@@ -33,10 +34,8 @@ export function SiteNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={
-                  "inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-150 " +
-                  (active
-                    ? "bg-ink text-white"
-                    : "text-foreground/70 hover:bg-secondary hover:text-foreground")
+                  "-mb-px inline-flex h-11 items-center border-b-[3px] text-[15px] whitespace-nowrap " +
+                  (active ? "border-black font-medium text-black" : "border-transparent text-muted-foreground hover:text-black")
                 }
               >
                 {item.label}

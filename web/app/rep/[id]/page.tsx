@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Search, Snowflake } from "lucide-react";
 import { getRep, getReps } from "@/lib/data";
 import { BackLink } from "@/components/shared/back-link";
 import { StatCard } from "@/components/shared/stat-card";
-import { CountUp } from "@/components/shared/count-up";
 import { toLite } from "@/components/shared/plan-row";
 import { fmtKg, fmtKzt, fmtKztShort, fmtQty, fmtUnits, plural } from "@/components/shared/format";
 import { RepPlanTabs } from "./rep-plan-tabs";
@@ -18,7 +16,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/rep/[id]">): Promise<Metadata> {
   const { id } = await params;
   const rep = getRep(id);
-  return { title: rep ? `${rep.rep_name} — план на месяц · Полка` : "План ТП · Полка" };
+  return { title: rep ? `${rep.rep_name}: план на месяц — Полка` : "План ТП — Полка" };
 }
 
 export default async function RepPage({ params }: PageProps<"/rep/[id]">) {
@@ -33,69 +31,43 @@ export default async function RepPage({ params }: PageProps<"/rep/[id]">) {
   const hasFrozen = rep.do_not_sell.some((r) => r.frozen_kzt != null);
   const frozenTotal = rep.do_not_sell.reduce((s, r) => s + (r.frozen_kzt ?? 0), 0);
 
-  const eyebrow = [rep.rep_id, `супервайзер ${rep.supervisor_id}`, t.outlets != null ? `${t.outlets} точек` : null]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
     <>
       <BackLink href="/">Все ТП</BackLink>
-      <div className="mb-6">
-        <div className="text-sm text-muted-foreground">{eyebrow}</div>
-        <h1 className="mt-1 text-3xl font-semibold sm:text-4xl">{rep.rep_name}</h1>
-      </div>
 
-      <section className="grid gap-4 lg:grid-cols-3" aria-label="Итоги плана">
-        <div className="flex flex-col justify-between gap-6 rounded-3xl bg-card p-6 shadow-card sm:p-8 lg:col-span-2">
-          <div>
-            <div className="text-sm font-medium text-muted-foreground">Новые постановки принесут</div>
-            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <CountUp
-                value={t.new.amount_kzt}
-                prefix="+"
-                className="font-display text-[44px] leading-none font-bold tracking-tight text-money sm:text-7xl"
-              />
-              <span className="font-display text-lg font-medium text-foreground/70 sm:text-2xl">за месяц</span>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground sm:text-base">
-              {rep.new.length} {plural(rep.new.length, ["постановка", "постановки", "постановок"])}
-              {nScout > 0 ? (
-                <>
-                  {" "}
-                  · <Search className="inline size-4 -translate-y-px" aria-hidden /> из них {nScout}{" "}
-                  {plural(nScout, ["разведка", "разведки", "разведок"])}
-                </>
-              ) : null}{" "}
-              · {fmtUnits(t.new.units)} · {fmtKg(t.new.kg)}
-            </p>
-          </div>
-          {hasRisk ? (
-            <div className="flex items-start gap-2 rounded-2xl bg-risk-soft px-4 py-3 text-sm text-risk-ink">
-              <Snowflake className="mt-0.5 size-4 shrink-0 text-risk" aria-hidden />
-              <span>
-                Худший случай: если ни одна партия не уйдёт, у магазинов заморозится{" "}
-                <b className="font-semibold">{fmtKzt(riskTotal)}</b>. Шанс каждой постановки — в карточках ниже.
-              </span>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-          <StatCard
-            label="Берут сейчас"
-            value={fmtKztShort(t.current.amount_kzt)}
-            detail={`${fmtUnits(t.current.units)} · ${fmtKg(t.current.kg)} в месяц`}
-          />
-          <StatCard
-            label="Не продавать"
-            tone="stop"
-            value={`${fmtQty(t.do_not_sell_count)} ${plural(t.do_not_sell_count, ["позиция", "позиции", "позиций"])}`}
-            detail={hasFrozen ? `${fmtKztShort(frozenTotal)} денег магазинов под заморозкой` : "точки, где товар не уходит"}
-          />
-        </div>
+      <section aria-labelledby="hero">
+        <h1 id="hero" className="flex flex-wrap items-baseline gap-x-4 leading-none">
+          <span className="text-[32px] font-medium sm:text-[52px]">{rep.rep_name}, декабрь:</span>
+          <span className="font-display text-[60px] sm:text-[96px]">+{fmtKzt(t.new.amount_kzt)}</span>
+        </h1>
+        <p className="mt-3 max-w-3xl text-base text-pretty text-muted-foreground sm:mt-4 sm:text-lg">
+          {rep.new.length} {plural(rep.new.length, ["новая постановка", "новые постановки", "новых постановок"])} на месяц,{" "}
+          {fmtUnits(t.new.units)} и {fmtKg(t.new.kg)}
+          {nScout > 0 ? `, из них ${nScout} ${plural(nScout, ["проба", "пробы", "проб"])}` : ""}. {rep.rep_id}, супервайзер{" "}
+          {rep.supervisor_id}
+          {t.outlets != null ? `, ${fmtQty(t.outlets)} точек` : ""}.
+        </p>
       </section>
 
-      <div className="mt-8">
+      <section aria-label="Итоги плана" className="mt-8 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3 sm:gap-x-8">
+        <StatCard label="Берут сейчас" value={fmtKztShort(t.current.amount_kzt)} detail={`${fmtUnits(t.current.units)} в месяц`} />
+        <StatCard
+          label="Не продавать"
+          tone="stop"
+          value={`${fmtQty(t.do_not_sell_count)} ${plural(t.do_not_sell_count, ["позиция", "позиции", "позиций"])}`}
+          detail={hasFrozen ? `в них заморожено ${fmtKztShort(frozenTotal)}` : "точки, где товар не уходит"}
+        />
+        {hasRisk ? (
+          <StatCard
+            label="Если ни одна новая партия не уйдёт"
+            className="col-span-2 sm:col-span-1"
+            value={fmtKztShort(riskTotal)}
+            detail="заморозится у магазинов; шанс каждой — на ценнике"
+          />
+        ) : null}
+      </section>
+
+      <div className="mt-10">
         <RepPlanTabs
           rows={{
             new: rep.new.map((r) => toLite(r)),

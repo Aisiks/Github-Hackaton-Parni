@@ -12,30 +12,24 @@ export type TeamBar = {
   placements: number;
 };
 
-const INK = "#16181d";
-const MONEY = "#0f7b53";
+const INK = "#000000";
+const TAG = "#ffd400";
 
 function TipContent({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload as TeamBar;
   return (
-    <div className="rounded-xl bg-card px-3 py-2 text-sm shadow-lift ring-1 ring-border">
-      <div className="font-display text-base font-semibold text-foreground">
-        +{fmtKzt(d.value)}
+    <div className="rounded-[3px] border border-black bg-white px-3 py-2 text-sm">
+      <div className="font-display text-xl leading-none">+{fmtKzt(d.value)}</div>
+      <div className="mt-1 text-muted-foreground">
+        {d.name}, {d.placements} {plural(d.placements, ["постановка", "постановки", "постановок"])}
       </div>
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <span className="h-0.5 w-3 rounded-full bg-money" aria-hidden />
-        {d.name} · {d.placements}{" "}
-        {plural(d.placements, ["постановка", "постановки", "постановок"])}
-      </div>
-      <div className="mt-1 text-xs text-muted-foreground">
-        нажмите — откроется план
-      </div>
+      <div className="mt-1 text-xs text-muted-foreground">нажмите — откроется план</div>
     </div>
   );
 }
 
-/** Горизонтальные столбики «+₸ по ТП»: одна серия, значение на конце столбика, клик → план ТП. */
+/** Горизонтальные столбики «+₸ по ТП»: жёлтые, как ценник, с чёрной базовой линией и подписью на конце. */
 export function TeamChart({ data }: { data: TeamBar[] }) {
   const router = useRouter();
   const height = data.length * 44 + 8;
@@ -55,23 +49,19 @@ export function TeamChart({ data }: { data: TeamBar[] }) {
           dataKey="name"
           width={92}
           tickLine={false}
-          axisLine={false}
+          axisLine={{ stroke: INK, strokeWidth: 2 }}
           tick={{ fill: INK, fontSize: 14 }}
         />
-        <Tooltip
-          cursor={{ fill: "rgb(22 24 29 / 0.04)" }}
-          content={TipContent}
-        />
+        <Tooltip cursor={{ fill: "rgb(0 0 0 / 0.04)" }} content={TipContent} />
         <Bar
           dataKey="value"
-          fill={MONEY}
-          radius={[0, 4, 4, 0]}
-          barSize={20}
+          fill={TAG}
+          radius={[0, 3, 3, 0]}
+          barSize={22}
           isAnimationActive={false}
           className="cursor-pointer"
           onClick={(entry) => {
-            const id = (entry as unknown as { payload?: TeamBar }).payload
-              ?.rep_id;
+            const id = (entry as unknown as { payload?: TeamBar }).payload?.rep_id;
             if (id) router.push(`/rep/${id}/`);
           }}
         >
@@ -81,10 +71,8 @@ export function TeamChart({ data }: { data: TeamBar[] }) {
             offset={8}
             fill={INK}
             fontSize={14}
-            fontWeight={600}
-            formatter={(v) =>
-              typeof v === "number" ? `+${fmtKztShort(v)}` : v
-            }
+            fontWeight={500}
+            formatter={(v) => (typeof v === "number" ? `+${fmtKztShort(v)}` : v)}
           />
         </Bar>
       </BarChart>
