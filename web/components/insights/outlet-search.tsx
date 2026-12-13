@@ -37,7 +37,7 @@ export function OutletSearch({ outlets, types, districts }: { outlets: OutletLit
           <span>
             Район <span className="font-semibold">{district}</span>
           </span>
-          <button type="button" onClick={() => setDistrict(null)} className="text-xs text-primary underline underline-offset-2">
+          <button type="button" onClick={() => setDistrict(null)} className="inline-flex min-h-6 items-center text-sm text-foreground underline decoration-shelf-edge underline-offset-4 hover:decoration-foreground">
             сбросить
           </button>
         </div>
@@ -47,7 +47,7 @@ export function OutletSearch({ outlets, types, districts }: { outlets: OutletLit
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Номер точки (O0714), район (Р12), имя ТП или аудитория"
-        className="h-11 w-full rounded-lg border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+        className="h-11 w-full rounded-[3px] border border-shelf-edge bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         aria-label="Поиск точки"
       />
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -57,8 +57,8 @@ export function OutletSearch({ outlets, types, districts }: { outlets: OutletLit
             type="button"
             onClick={() => setType(t)}
             className={
-              "h-8 rounded-full px-3 text-xs font-medium transition-colors duration-150 " +
-              (type === t ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent")
+              "h-9 rounded-[2px] px-3 text-sm font-medium transition-colors duration-150 " +
+              (type === t ? "bg-foreground text-background" : "bg-secondary text-foreground hover:bg-shelf")
             }
           >
             {t ?? "все типы"}
@@ -69,20 +69,17 @@ export function OutletSearch({ outlets, types, districts }: { outlets: OutletLit
         Найдено {found.length}
         {found.length > LIMIT ? `, показаны первые ${LIMIT} — уточните поиск` : ""}
       </p>
-      <ul className="mt-2 divide-y rounded-xl border">
+      <ul className="mt-2 border-t">
         {found.slice(0, LIMIT).map(([id, t, d, rep, prof]) => (
-          <li key={id}>
-            <Link href={`/outlet/${id}/`} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/50">
+          <li key={id} className="border-b">
+            <Link href={`/outlet/${id}/`} prefetch={false} className="flex min-h-12 items-center gap-3 py-2.5 transition-colors duration-150 hover:bg-muted/60">
               <span className="min-w-0">
                 <span className="font-medium">{id}</span>
                 <span className="ml-2 text-sm text-muted-foreground">
-                  {t} · {d}
-                  {rep ? ` · ТП ${rep}` : ""}
+                  {t}, {d}
+                  {rep ? `, ТП ${rep}` : ""}
                 </span>
-                {prof.length > 0 ? <span className="block truncate text-xs text-violet-700">{prof.join(" · ")}</span> : null}
-              </span>
-              <span className="shrink-0 text-muted-foreground" aria-hidden>
-                →
+                {prof.length > 0 ? <span className="block truncate text-sm text-muted-foreground">{prof.join(", ")}</span> : null}
               </span>
             </Link>
           </li>

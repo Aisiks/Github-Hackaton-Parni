@@ -9,7 +9,7 @@ import { getSkuImages, readJsonOptional } from "@/lib/data";
 import { getSkus } from "@/lib/explore-data";
 import type { Sku } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Товары · Полка" };
+export const metadata: Metadata = { title: "Товары — Полка" };
 
 export default function SkusPage() {
   const skus = getSkus();
@@ -54,7 +54,7 @@ export default function SkusPage() {
                 {list.map((s) => (
                   <li key={s.sku_id} className="border-b">
                     <Link
-                      href={`/sku/${s.sku_id}/`}
+                      href={`/sku/${s.sku_id}/`} prefetch={false}
                       className="flex items-baseline justify-between gap-3 py-3 transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted/60"
                     >
                       <span className="min-w-0 truncate font-medium">{s.name}</span>

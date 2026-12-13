@@ -55,7 +55,7 @@ export default function Home() {
             </Link>
             <Link
               href={`/supervisor/${first.supervisor_id}/`}
-              className="text-sm text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper"
+              className="inline-flex h-11 items-center text-sm text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper"
             >
               Сводка супервайзера {first.supervisor_id}
             </Link>

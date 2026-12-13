@@ -14,7 +14,7 @@ import type { PackImg } from "@/components/shelf/items";
 /** 20 разных пачек для полок «машины времени». */
 const MINI_SKUS = ["S37", "S11", "S23", "S28", "S19", "S35", "S01", "S27", "S22", "S13", "S40", "S05", "S26", "S32", "S14", "S20", "S30", "S38", "S16", "S24"];
 
-export const metadata: Metadata = { title: "Где модель ошибается · Полка" };
+export const metadata: Metadata = { title: "Где модель ошибается — Полка" };
 
 const TYPE_LABEL: Record<string, string> = { KA: "сети (ключевые клиенты)" };
 const MODEL_LABEL: Record<string, string> = { starter: "Стартовое решение кейса", simple_rule: "Простое правило", model: "Наша модель" };
@@ -252,7 +252,7 @@ export default function ModelPage() {
                       <Tag tone="red">ошибка {fmtTimes(m.x_off)}</Tag>
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
-                      <Link href={`/outlet/${m.outlet_id}/`} className="underline-offset-2 hover:underline">
+                      <Link href={`/outlet/${m.outlet_id}/`} className="inline-flex min-h-6 items-center underline underline-offset-2">
                         Точка {m.outlet_id}
                       </Link>
                       , {m.type}, {m.district}

@@ -105,7 +105,7 @@ export default async function OutletPage({ params }: PageProps<"/outlet/[id]">) 
                   {dead.map((r) => (
                     <li key={r.sku_id} className="border-b py-3">
                       <div className="flex items-baseline justify-between gap-3">
-                        <Link href={`/sku/${r.sku_id}/`} className="min-w-0 font-medium underline-offset-4 hover:underline">
+                        <Link href={`/sku/${r.sku_id}/`} prefetch={false} className="min-w-0 font-medium underline-offset-4 hover:underline">
                           {r.sku_name}
                         </Link>
                         {r.frozen_kzt != null && r.frozen_kzt > 0 ? (
@@ -131,7 +131,7 @@ export default async function OutletPage({ params }: PageProps<"/outlet/[id]">) 
             <ul className="border-t">
               {o.top_skus.map((s) => (
                 <li key={s.sku_id} className="flex items-baseline justify-between gap-3 border-b py-3">
-                  <Link href={`/sku/${s.sku_id}/`} className="min-w-0 truncate underline-offset-4 hover:underline">
+                  <Link href={`/sku/${s.sku_id}/`} prefetch={false} className="min-w-0 truncate underline-offset-4 hover:underline">
                     {s.sku_name}
                   </Link>
                   <span className="shrink-0 font-medium tabular-nums">{fmtUnits(s.units)} в месяц</span>
@@ -150,7 +150,7 @@ export default async function OutletPage({ params }: PageProps<"/outlet/[id]">) 
               {current.map((r) => (
                 <li key={r.sku_id} className="flex items-baseline justify-between gap-3 border-b py-3">
                   <span className="min-w-0">
-                    <Link href={`/sku/${r.sku_id}/`} className="underline-offset-4 hover:underline">
+                    <Link href={`/sku/${r.sku_id}/`} prefetch={false} className="underline-offset-4 hover:underline">
                       {r.sku_name}
                     </Link>
                     <span className="block text-sm text-pretty text-muted-foreground">{r.reason}</span>

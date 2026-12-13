@@ -150,8 +150,11 @@ function PullOut({
   const ref = useRef<HTMLDivElement>(null);
   const titleId = `${id}-title`;
 
+  // Фокус — в следующем кадре: сразу после вставки портала focus() заставлял браузер
+  // синхронно пересчитать раскладку 3D-карточки (forced reflow ~100–190 мс при CPU 4×).
   useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
+    const raf = requestAnimationFrame(() => ref.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

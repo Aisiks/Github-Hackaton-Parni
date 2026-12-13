@@ -32,14 +32,14 @@ export function RepsTable({ reps, showSupervisor = true }: { reps: RepSummary[];
           {reps.map((r) => (
             <tr key={r.rep_id} className="relative border-b border-border hover:bg-secondary">
               <th scope="row" className="py-2.5 pr-3 text-left font-normal">
-                <Link href={`/rep/${r.rep_id}/`} className="font-medium after:absolute after:inset-0 hover:underline">
+                <Link href={`/rep/${r.rep_id}/`} prefetch={false} className="font-medium after:absolute after:inset-0 hover:underline">
                   {r.rep_name}
                 </Link>{" "}
                 <span className="text-muted-foreground">{r.rep_id}</span>
               </th>
               {showSupervisor ? (
                 <td className="hidden py-2.5 pr-3 sm:table-cell">
-                  <Link href={`/supervisor/${r.supervisor_id}/`} className="relative z-10 underline decoration-shelf underline-offset-4 hover:decoration-black">
+                  <Link href={`/supervisor/${r.supervisor_id}/`} prefetch={false} className="relative z-10 underline decoration-shelf underline-offset-4 hover:decoration-black">
                     {r.supervisor_id}
                   </Link>
                 </td>

@@ -7,9 +7,9 @@ import type { DistrictStat } from "@/lib/explore-data";
 type Metric = "new" | "frozen" | "current";
 
 const METRICS: { key: Metric; label: string; get: (d: DistrictStat) => number; color: string; hint: string }[] = [
-  { key: "new", label: "Поставить", get: (d) => d.new_kzt, color: "16 185 129", hint: "сумма новых постановок из планов ТП, ₸ в месяц" },
-  { key: "frozen", label: "Заморожено", get: (d) => d.frozen_kzt, color: "239 68 68", hint: "деньги магазинов в товаре из списка «не продавать»" },
-  { key: "current", label: "Берут сейчас", get: (d) => d.current_kzt, color: "59 130 246", hint: "ожидаемые продажи стоящего товара, ₸ в месяц" },
+  { key: "new", label: "Поставить", get: (d) => d.new_kzt, color: "255 212 0", hint: "сумма новых постановок из планов ТП, ₸ в месяц" },
+  { key: "frozen", label: "Заморожено", get: (d) => d.frozen_kzt, color: "226 35 26", hint: "деньги магазинов в товаре из списка «не продавать»" },
+  { key: "current", label: "Берут сейчас", get: (d) => d.current_kzt, color: "138 147 156", hint: "ожидаемые продажи стоящего товара, ₸ в месяц" },
 ];
 
 /**
@@ -30,7 +30,7 @@ export function DistrictMap({
   const max = Math.max(...districts.map(m.get), 1);
 
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="border-t-[3px] border-shelf-edge pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Районы</h2>
         <div className="flex gap-1" role="tablist" aria-label="Что показывать на схеме">
@@ -42,8 +42,8 @@ export function DistrictMap({
               aria-selected={metric === x.key}
               onClick={() => setMetric(x.key)}
               className={
-                "h-8 rounded-full px-3 text-xs font-medium transition-colors duration-150 " +
-                (metric === x.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent")
+                "h-9 rounded-[2px] px-3 text-sm font-medium transition-colors duration-150 " +
+                (metric === x.key ? "bg-foreground text-background" : "bg-secondary text-foreground hover:bg-shelf")
               }
             >
               {x.label}
@@ -67,7 +67,7 @@ export function DistrictMap({
                 onClick={() => onSelect(active ? null : d.district)}
                 aria-pressed={active}
                 className={
-                  "flex h-full w-full flex-col rounded-lg p-2.5 text-left ring-1 transition-shadow duration-150 hover:ring-foreground/40 " +
+                  "flex h-full w-full flex-col rounded-[3px] p-2.5 text-left ring-1 transition-shadow duration-150 hover:ring-foreground/40 " +
                   (active ? "ring-2 ring-foreground" : "ring-border")
                 }
                 style={{ backgroundColor: `rgb(${m.color} / ${a.toFixed(2)})` }}
@@ -78,11 +78,11 @@ export function DistrictMap({
                 </span>
                 <span className="mt-1 text-sm font-medium tabular-nums">{fmtKztShort(v)}</span>
                 <span className="text-[11px] text-foreground/70">
-                  {d.n} точек{metric === "new" ? ` · ${d.new_count} пост.` : metric === "frozen" ? ` · ${d.dns_count} поз.` : ""}
+                  {d.n} точек{metric === "new" ? `, ${d.new_count} пост.` : metric === "frozen" ? `, ${d.dns_count} поз.` : ""}
                 </span>
                 {d.top_profile ? (
                   <span className="mt-1 truncate text-[11px] text-foreground/80" title={d.top_profile.tag}>
-                    {d.top_profile.tag} · {fmtPct(d.top_profile.share)}
+                    {d.top_profile.tag}, {fmtPct(d.top_profile.share)}
                   </span>
                 ) : null}
               </button>

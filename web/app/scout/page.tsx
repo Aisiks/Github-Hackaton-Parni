@@ -143,7 +143,7 @@ export default function ScoutPage() {
                   <tbody key={g.rep_id}>
                     <tr>
                       <th scope="rowgroup" colSpan={5} className="pt-5 pb-1 text-left text-base font-semibold">
-                        <Link href={`/rep/${g.rep_id}/`} className="inline-flex min-h-6 items-center underline decoration-shelf-edge underline-offset-4 hover:decoration-foreground">
+                        <Link href={`/rep/${g.rep_id}/`} prefetch={false} className="inline-flex min-h-6 items-center underline decoration-shelf-edge underline-offset-4 hover:decoration-foreground">
                           {g.rep_name}
                         </Link>
                       </th>
@@ -152,7 +152,7 @@ export default function ScoutPage() {
                       <tr key={`${r.outlet_id}-${r.sku_id}`} className="border-b">
                         <td className="py-2 pr-4">{r.sku_name}</td>
                         <td className="py-2 pr-4">
-                          <Link href={`/outlet/${r.outlet_id}/`} className="inline-flex min-h-6 items-center underline-offset-4 hover:underline">
+                          <Link href={`/outlet/${r.outlet_id}/`} prefetch={false} className="inline-flex min-h-6 items-center underline-offset-4 hover:underline">
                             {r.outlet_id}
                           </Link>
                           <span className="text-muted-foreground">, {r.outlet_type}</span>
