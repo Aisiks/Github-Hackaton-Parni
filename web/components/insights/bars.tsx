@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 
 export type Bar = { label: ReactNode; value: number; display: ReactNode; tone?: "primary" | "muted" | "red" | "green" | "amber"; note?: ReactNode };
 
+// Цвета полки: чёрный — главное, серый — фон/контроль, жёлтый ценник — «хорошо», красный — только стоп.
 const TONES = {
-  primary: "bg-primary",
-  muted: "bg-muted-foreground/40",
-  red: "bg-red-500",
-  green: "bg-emerald-500",
-  amber: "bg-amber-500",
+  primary: "bg-black",
+  muted: "bg-shelf",
+  red: "bg-stop",
+  green: "bg-tag shadow-[inset_0_0_0_1px_var(--tag-ink)]",
+  amber: "bg-shelf-edge",
 } as const;
 
 /**
@@ -23,9 +24,9 @@ export function BarList({ bars, max, marker }: { bars: Bar[]; max?: number; mark
           <span className="truncate" title={typeof b.label === "string" ? b.label : undefined}>
             {b.label}
           </span>
-          <span className="relative h-5 rounded bg-muted">
+          <span className="relative h-5 rounded-[2px] bg-secondary">
             <span
-              className={`absolute inset-y-0 left-0 rounded ${TONES[b.tone ?? "primary"]}`}
+              className={`absolute inset-y-0 left-0 rounded-[2px] ${TONES[b.tone ?? "primary"]}`}
               style={{ width: `${Math.max(1.5, (b.value / top) * 100)}%` }}
             />
             {marker ? (
@@ -55,39 +56,43 @@ export function BarList({ bars, max, marker }: { bars: Bar[]; max?: number; mark
   );
 }
 
-/** Карточка-секция с заголовком и пояснением. */
+/** Секция-полка: кромка сверху, заголовок, одна строка пояснения. Без карточек и теней. */
 export function Section({ title, lead, children, id }: { title: ReactNode; lead?: ReactNode; children: ReactNode; id?: string }) {
   return (
-    <section id={id} className="rounded-xl border bg-card p-4 sm:p-5">
-      <h2 className="text-lg font-semibold tracking-tight text-balance">{title}</h2>
-      {lead ? <p className="mt-1 text-sm text-muted-foreground text-pretty">{lead}</p> : null}
-      <div className="mt-4">{children}</div>
+    <section id={id} className="pt-6 sm:pt-8">
+      <div aria-hidden className="h-4 border-t-[3px] border-shelf-edge bg-shelf" />
+      <h2 className="mt-6 text-2xl text-balance sm:text-[28px]">{title}</h2>
+      {lead ? <p className="mt-2 max-w-3xl text-base text-pretty text-muted-foreground">{lead}</p> : null}
+      <div className="mt-6">{children}</div>
     </section>
   );
 }
 
-/** Крупная цифра с подписью. */
+/** Крупная цифра с подписью; accent — цифра на жёлтом ценнике. */
 export function Stat({ label, value, hint, accent }: { label: ReactNode; value: ReactNode; hint?: ReactNode; accent?: boolean }) {
   return (
-    <div className={`rounded-xl border p-4 ${accent ? "border-primary/40 bg-primary/5" : "bg-card"}`}>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {hint ? <div className="mt-1 text-xs text-muted-foreground text-pretty">{hint}</div> : null}
+    <div className="min-w-0">
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="mt-1 font-display text-[40px] leading-none">
+        <span className={accent ? "inline-block rounded-[2px] bg-tag px-1.5 pt-0.5 text-tag-ink" : ""}>{value}</span>
+      </div>
+      {hint ? <div className="mt-2 text-sm text-pretty text-muted-foreground">{hint}</div> : null}
     </div>
   );
 }
 
 /** Тег-«пилюля» (профиль аудитории, категория и т.п.). */
 export function Tag({ children, tone = "gray" }: { children: ReactNode; tone?: "gray" | "violet" | "green" | "red" | "amber" | "blue" }) {
+  // Ярлыки — как наклейки на полке: серая, жёлтая (ценник), красная (стоп).
   const tones = {
-    gray: "bg-muted text-muted-foreground ring-border",
-    violet: "bg-violet-50 text-violet-800 ring-violet-600/20",
-    green: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-    red: "bg-red-50 text-red-800 ring-red-600/20",
-    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
-    blue: "bg-sky-50 text-sky-800 ring-sky-600/20",
+    gray: "bg-secondary text-black",
+    violet: "bg-secondary text-black",
+    green: "bg-tag text-tag-ink",
+    red: "bg-stop text-white",
+    amber: "bg-tag-track text-tag-ink",
+    blue: "bg-secondary text-black",
   } as const;
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tones[tone]}`}>{children}</span>
+    <span className={`inline-flex items-center rounded-[2px] px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
   );
 }

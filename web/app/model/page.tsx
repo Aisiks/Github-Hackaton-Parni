@@ -5,6 +5,14 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { fmtPct, fmtQty, fmtTimes } from "@/components/shared/format";
 import { BarList, Section, Stat, Tag } from "@/components/insights/bars";
 import { getModelQualityFull, getOutlet, getSkus, type ErrRow } from "@/lib/explore-data";
+import { getSkuImages } from "@/lib/data";
+import type { CalibrationBin, TpBacktest, TpBacktestThreshold } from "@/lib/types";
+import { TimeMachine, type TimeMachineData } from "@/components/shelf/time-machine";
+import { CalibrationBars } from "@/components/shelf/calibration-bars";
+import type { PackImg } from "@/components/shelf/items";
+
+/** 20 разных пачек для полок «машины времени». */
+const MINI_SKUS = ["S37", "S11", "S23", "S28", "S19", "S35", "S01", "S27", "S22", "S13", "S40", "S05", "S26", "S32", "S14", "S20", "S30", "S38", "S16", "S24"];
 
 export const metadata: Metadata = { title: "Где модель ошибается · Полка" };
 
@@ -76,6 +84,26 @@ export default function ModelPage() {
   const simWorse = sim.filter(([, v]) => v.knn_similar_outlets > v.same_type_median).length;
   const packs = q.placements ? Object.entries(q.placements.dead_by_expected_packs) : [];
 
+  const raw = q as unknown as { tp_backtest?: TpBacktest; p_ok_calibration?: CalibrationBin[] };
+  const bt = raw.tp_backtest;
+  const tm: TimeMachineData | null = bt
+    ? {
+        n: bt.n,
+        dead_share_tp: bt.dead_share_tp,
+        frozen_kzt_tp: bt.frozen_kzt_tp,
+        thresholds: Object.entries(bt)
+          .filter(([k]) => k.startsWith("th"))
+          .map(([k, v]) => ({ p: Number(k.slice(2)), t: v as TpBacktestThreshold }))
+          .filter((x) => Number.isFinite(x.p))
+          .sort((a, b) => a.p - b.p),
+      }
+    : null;
+  const images = getSkuImages();
+  const miniImgs = MINI_SKUS.map((id) => images[id])
+    .filter((x) => x != null)
+    .map((i): PackImg => ({ src: i.src, w: i.w, h: i.h, height_cm: i.height_cm }));
+  const calib = raw.p_ok_calibration ?? null;
+
   return (
     <>
       <PageHeader
@@ -84,6 +112,39 @@ export default function ModelPage() {
       />
 
       <div className="space-y-5">
+        {tm && tm.thresholds.length > 0 ? (
+          <Section
+            id="time-machine"
+            title="Машина времени: если бы летом ставили по нашему шансу"
+            lead={`ТП сделали ${fmtQty(tm.n)} постановок в старые точки. Модель, обученная только на прошлом, ставит каждой шанс. Выберите порог: что было бы, если бы ставили только при шансе от него.`}
+          >
+            <TimeMachine data={tm} imgs={miniImgs} />
+            {bt?.note ? <p className="mt-6 max-w-3xl text-sm text-pretty text-muted-foreground">Как считали. {bt.note}.</p> : null}
+          </Section>
+        ) : null}
+
+        {calib && calib.length > 0 ? (
+          <Section
+            id="calibration"
+            title="Честный шанс: сколько обещали и сколько продали"
+            lead="Шанс проверен на постановках, которых модель не видела при обучении. Жёлтый — какой шанс мы назвали, чёрный — какая доля партий на деле ушла за 2 месяца."
+          >
+            <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <CalibrationBars bins={calib} height={220} />
+              <ul className="self-end text-base">
+                {calib.map((b) => (
+                  <li key={b.bin} className="flex items-baseline justify-between gap-4 border-b border-border py-2">
+                    <span>
+                      Говорим {fmtPct(b.promised)}
+                      <span className="block text-sm text-muted-foreground">{fmtQty(b.n)} постановок</span>
+                    </span>
+                    <span className="font-display text-[28px] leading-none">{fmtPct(b.actual)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Section>
+        ) : null}
         {ov ? (
           <Section
             title="Ошибка прогноза — во сколько раз прогноз отличается от факта"
@@ -103,7 +164,7 @@ export default function ModelPage() {
                         {ov[k].in30 != null ? `${fmtPct(ov[k].in30!)} прогнозов точнее ±30%` : null}
                         {ov[k].pred_to_fact != null ? (
                           <>
-                            {" · "}
+                            {". "}
                             {ov[k].pred_to_fact! >= 1
                               ? `завышает в ${fmtQty(ov[k].pred_to_fact!)} раза`
                               : `занижает в ${fmtQty(1 / ov[k].pred_to_fact!)} раза`}
@@ -177,13 +238,13 @@ export default function ModelPage() {
 
         {q.top_misses && q.top_misses.length > 0 ? (
           <Section title={`${q.top_misses.length} главных промаха`} lead="Пары, где прогноз сильнее всего разошёлся с фактом, и почему.">
-            <ol className="space-y-3">
+            <ol className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
               {q.top_misses.map((m, i) => {
                 const g = groupOf.get(m.sku);
                 const o = getOutlet(m.outlet_id);
                 const gBias = g ? q.bias_by_group?.[g] : undefined;
                 return (
-                  <li key={i} className="rounded-lg border p-3">
+                  <li key={i} className="border-t-[3px] border-stop pt-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="font-medium">
                         {i + 1}. {m.sku}
@@ -193,8 +254,8 @@ export default function ModelPage() {
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       <Link href={`/outlet/${m.outlet_id}/`} className="underline-offset-2 hover:underline">
                         Точка {m.outlet_id}
-                      </Link>{" "}
-                      · {m.type} · {m.district}
+                      </Link>
+                      , {m.type}, {m.district}
                     </div>
                     <div className="mt-2 flex gap-6 text-sm tabular-nums">
                       <div>

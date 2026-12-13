@@ -864,3 +864,12 @@
     --cm: 2.6px;
   }
 }
+.pack-fade[data-gone] {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack-fade[data-gone] {
+    transform: none;
+  }
+}
