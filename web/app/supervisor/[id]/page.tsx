@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSupervisorRows, getSupervisors } from "@/lib/data";
+import { getSkuImages, getSupervisorRows, getSupervisors } from "@/lib/data";
 import type { PlanRow } from "@/lib/types";
 import { BackLink } from "@/components/shared/back-link";
 import { StatCard } from "@/components/shared/stat-card";
-import { OutletChip, ShelfEdge, StopRow, TagShelf, toLite } from "@/components/shared/plan-row";
-import { fmtKg, fmtKzt, fmtKztShort, fmtPct, fmtQty, fmtUnits, plural } from "@/components/shared/format";
+import { fmtKg, fmtKzt, fmtKztShort, fmtQty, fmtUnits, plural } from "@/components/shared/format";
+import { Shelf } from "@/components/shelf/shelf";
+import { ShelfHead } from "@/components/shelf/shelf-head";
+import { deadPack, newPack, packs } from "@/components/shelf/items";
 import { TeamChart, type TeamBar } from "./team-chart";
 
 type DnsRow = PlanRow & { rep_id: string; rep_name: string; frozen_kzt: number };
@@ -37,6 +39,10 @@ function topFrozen(rows: DnsRow[], n: number): { row: DnsRow; more: number }[] {
 }
 
 export const dynamicParams = false;
+
+/** На странице не больше ~45 пачек (DESIGN_V3): 15 постановок + 8 залежей + разведка (12). */
+const TOP_ON_SHELF = 15;
+const DEAD_ON_SHELF = 8;
 
 export function generateStaticParams() {
   return getSupervisors().map((s) => ({ id: s.supervisor_id }));
@@ -81,7 +87,7 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
   const topNew = newRows
     .filter((r) => !r.scout)
     .sort((a, b) => b.amount_kzt - a.amount_kzt)
-    .slice(0, 5);
+    .slice(0, TOP_ON_SHELF);
 
   const hasRisk = newRows.some((r) => r.risk_kzt != null);
   const riskTotal = newRows.reduce((s, r) => s + (r.risk_kzt ?? 0), 0);
@@ -109,18 +115,24 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
       .filter((r): r is PlanRow & { frozen_kzt: number } => r.frozen_kzt != null && r.frozen_kzt > 0)
       .map((r) => ({ ...r, rep_id: p.rep_id, rep_name: p.rep_name })),
   );
-  const frozenTop = topFrozen(dnsRows, 5);
+  const frozenTop = topFrozen(dnsRows, DEAD_ON_SHELF);
+
+  const images = getSkuImages();
+  const topShelf = packs(topNew.map((r) => newPack(r, images, { rep_name: r.rep_name })));
+  const deadShelf = packs(frozenTop.map(({ row }) => deadPack(row, images, { rep_name: row.rep_name })));
+  const deadRepeats = frozenTop.reduce((s, x) => s + x.more, 0);
+  const scoutShelf = packs(scouts.map((r) => newPack(r, images, { rep_name: r.rep_name })));
 
   return (
     <>
       <BackLink href="/supervisor/">Все супервайзеры</BackLink>
 
       <section aria-labelledby="hero">
-        <h1 id="hero" className="flex flex-wrap items-baseline gap-x-4 leading-none">
-          <span className="text-[32px] font-medium sm:text-[52px]">{sv.supervisor_id}, декабрь:</span>
-          <span className="font-display text-[60px] sm:text-[96px]">+{fmtKzt(sv.new.amount_kzt)}</span>
+        <h1 id="hero" className="flex flex-wrap items-end gap-x-4 gap-y-3 leading-none">
+          <span className="text-[30px] font-medium sm:text-[48px]">{sv.supervisor_id}, декабрь:</span>
+          <span className="hero-tag font-display text-[52px] sm:text-[88px]">+{fmtKzt(sv.new.amount_kzt)}</span>
         </h1>
-        <p className="mt-3 max-w-3xl text-base text-pretty text-muted-foreground sm:mt-4 sm:text-lg">
+        <p className="mt-4 max-w-3xl text-base text-pretty text-muted-foreground sm:text-lg">
           Столько команда из {sv.reps.length} ТП добавит за месяц: {newRows.length}{" "}
           {plural(newRows.length, ["новая постановка", "новые постановки", "новых постановок"])}, {fmtUnits(sv.new.units)} и{" "}
           {fmtKg(sv.new.kg)}
@@ -146,7 +158,44 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
         ) : null}
       </section>
 
-      <div className="mt-12 grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
+      <div className="rack mt-10 sm:mt-14">
+        {topShelf.length > 0 ? (
+          <section aria-labelledby="sh-top" className="rack-level">
+            <ShelfHead id="sh-top" title="Лучшие постановки команды">
+              {topShelf.length} самых денежных новых постановок всех ТП, без проб. Нажмите на пачку — на обороте шанс, точка и
+              почему.
+            </ShelfHead>
+            <Shelf items={topShelf} label="Лучшие постановки команды" />
+          </section>
+        ) : null}
+
+        {deadShelf.length > 0 ? (
+          <section aria-labelledby="sh-dead" className="rack-level">
+            <ShelfHead id="sh-dead" title="Где заморожены деньги" figure={`−${fmtKztShort(frozenTotal)}`} tone="stop">
+              Самые дорогие залежи команды, по одной пачке на товар: товар не уходит, деньги магазина стоят на полке.
+              {deadRepeats > 0
+                ? ` Эти же товары лежат без движения ещё в ${fmtQty(deadRepeats)} ${plural(deadRepeats, ["точке", "точках", "точках"])}.`
+                : ""}
+            </ShelfHead>
+            <Shelf items={deadShelf} label="Где заморожены деньги: самые дорогие залежи команды" />
+          </section>
+        ) : null}
+
+        {scoutShelf.length > 0 ? (
+          <section aria-labelledby="sh-scout" className="rack-level">
+            <ShelfHead id="sh-scout" title="Разведка команды" figure={`+${fmtKzt(scoutPlus)}`}>
+              {scoutShelf.length} {plural(scoutShelf.length, ["проба", "пробы", "проб"])} туда, где модель ещё не уверена. Нет
+              дозаказа 3 недели — забираем, а результат в любом случае учит модель.{" "}
+              <Link href="/scout/" className="underline decoration-shelf-edge underline-offset-4 hover:decoration-foreground">
+                Как работает разведка
+              </Link>
+            </ShelfHead>
+            <Shelf items={scoutShelf} label="Разведка команды: пробные партии" />
+          </section>
+        ) : null}
+      </div>
+
+      <div className="mt-16 grid gap-12 sm:mt-20 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
         <Block title="+₸ по ТП" hint="Сколько каждый добавит новыми постановками за месяц. Нажмите на столбик — откроется план.">
           <TeamChart data={bars} />
           <table className="sr-only">
@@ -197,72 +246,6 @@ export default async function SupervisorPage({ params }: PageProps<"/supervisor/
         </Block>
       </div>
 
-      <Block title="Топ-5 постановок" hint="Самые денежные новые постановки команды." className="mt-14">
-        <TagShelf rows={topNew.map((r) => toLite(r, { rep_name: r.rep_name }))} />
-      </Block>
-
-      {frozenTop.length > 0 ? (
-        <Block
-          title="Где заморожены деньги"
-          hint="Самые дорогие позиции «не продавать» по всей команде: товар не уходит, деньги магазина стоят на полке."
-          className="mt-8"
-        >
-          <ul className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
-            {frozenTop.map(({ row, more }) => (
-              <li key={`${row.rep_id}-${row.outlet_id}-${row.sku_id}`} className="min-w-0">
-                <StopRow row={toLite(row, { rep_name: row.rep_name })} />
-                {more > 0 ? (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Этот товар в «не продавать» ещё в {fmtQty(more)} {plural(more, ["точке", "точках", "точках"])} команды.
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Block>
-      ) : null}
-
-      {scouts.length > 0 ? (
-        <section className="mt-14 min-w-0" aria-labelledby="scouts">
-          <ShelfEdge />
-          <div className="border-2 border-t-0 border-dashed border-black px-4 pt-4 pb-2 sm:px-6 sm:pt-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-              <h2 id="scouts" className="text-xl sm:text-2xl">
-                Разведка команды <span className="whitespace-nowrap">({fmtQty(scouts.length)} шт)</span>
-              </h2>
-              <Link href="/scout/" className="text-sm underline decoration-shelf underline-offset-4 hover:decoration-black">
-                Как работает разведка
-              </Link>
-            </div>
-            <p className="mt-1 max-w-2xl text-sm text-pretty text-muted-foreground">
-              Пробные партии туда, где модель ещё не уверена. Нет дозаказа 3 недели — забираем, а результат в любом случае учит
-              модель. Если точки дозакажут, это +{fmtKzt(scoutPlus)} в месяц.
-            </p>
-            <ul className="mt-3 grid gap-x-8 sm:grid-cols-2">
-              {scouts.map((r) => (
-                <li
-                  key={`${r.rep_id}-${r.outlet_id}-${r.sku_id}`}
-                  className="flex min-w-0 items-start justify-between gap-4 border-t border-dashed border-black/40 py-3"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm leading-snug font-medium">
-                      <span className="mr-1.5 bg-black px-1 text-xs text-white">проба</span>
-                      {r.sku_name}
-                    </div>
-                    <div className="mt-0.5 leading-snug">
-                      <OutletChip row={toLite(r, { rep_name: r.rep_name })} />
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-sm font-medium">+{fmtKzt(r.amount_kzt)}</div>
-                    {r.p_ok != null ? <div className="text-xs text-muted-foreground">шанс {fmtPct(r.p_ok)}</div> : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ) : null}
     </>
   );
 }

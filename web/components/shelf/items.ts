@@ -1,7 +1,7 @@
 // Пачки для полки. Чистые функции: строка плана + фото упаковки → то, что стоит на полке.
 // Работают и на сервере, и в браузере (fs не трогают).
 import type { PlanRow, SkuImage, Swap } from "@/lib/types";
-import { fmtKzt } from "@/components/shared/format";
+import { fmtKzt, fmtQty } from "@/components/shared/format";
 
 export type PackImg = Pick<SkuImage, "src" | "w" | "h" | "height_cm">;
 
@@ -55,10 +55,11 @@ const outletOf = (r: { outlet_id: string; outlet_type: string; district: string 
 });
 
 /** Новая постановка: жёлтый ценник (+₸), проба — белый пунктирный. */
+/** here — полка на странице самой точки: номер точки на ценнике не повторяем. */
 export function newPack(
   r: PlanRow,
   images: Record<string, SkuImage>,
-  extra?: { rep_name?: string },
+  extra?: { rep_name?: string; here?: boolean },
 ): ShelfItem | null {
   const im = img(images, r.sku_id);
   if (!im) return null;
@@ -69,7 +70,7 @@ export function newPack(
     tag: {
       kind: scout ? "scout" : "yes",
       main: `+${fmtKzt(r.amount_kzt)}`,
-      sub: scout ? `проба, ${r.outlet_id}` : r.outlet_id,
+      sub: extra?.here ? `${scout ? "проба, " : ""}${fmtQty(r.units)} шт в месяц` : scout ? `проба, ${r.outlet_id}` : r.outlet_id,
     },
     label: {
       sku_name: r.sku_name,
@@ -90,7 +91,7 @@ export function newPack(
 export function deadPack(
   r: PlanRow,
   images: Record<string, SkuImage>,
-  extra?: { rep_name?: string },
+  extra?: { rep_name?: string; here?: boolean },
 ): ShelfItem | null {
   const im = img(images, r.sku_id);
   if (!im) return null;
@@ -100,7 +101,7 @@ export function deadPack(
     img: im,
     dusty: true,
     sticker: frozen != null ? `−${fmtKzt(frozen)}` : undefined,
-    tag: { kind: "stop", main: r.outlet_id, sub: r.outlet_type },
+    tag: extra?.here ? { kind: "stop", main: "не продавать" } : { kind: "stop", main: r.outlet_id, sub: r.outlet_type },
     label: {
       sku_name: r.sku_name,
       outlet: outletOf(r),

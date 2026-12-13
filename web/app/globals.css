@@ -306,7 +306,8 @@
 }
 .pack-sticker {
   position: absolute;
-  top: 6%;
+  /* у низкой пачки (жвачка 6 см) стикер поднимается над ней, а не наезжает на ценник */
+  top: min(6%, calc(100% - 58px));
   right: -14px;
   z-index: 1;
   display: grid;
@@ -963,4 +964,19 @@
   .cal-tag {
     font-size: 12px;
   }
+}
+
+/* ── категории товара (/sku/[id]): одна и та же пачка, высота = медиана продаж категории ── */
+.shelf.shelf-static.cat-shelf {
+  --cm: 76px;
+  --clear: 16px;
+}
+@media (min-width: 640px) {
+  .shelf.shelf-static.cat-shelf {
+    --cm: 150px;
+  }
+}
+.tag-plain {
+  background: #fff;
+  color: var(--foreground);
 }
