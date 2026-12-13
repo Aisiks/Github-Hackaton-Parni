@@ -143,3 +143,29 @@ export function swapPack(s: Swap, images: Record<string, SkuImage>): ShelfItem |
 export function packs<T>(xs: (T | null)[]): T[] {
   return xs.filter((x): x is T => x != null);
 }
+
+/** Пачки для полки-стеллажа (Gondola): строка плана + фото упаковки. Без фото — пачки нет. */
+export function gondolaItems(rows: PlanRow[], images: Record<string, SkuImage>): import("./gondola").GondolaItem[] {
+  return rows.flatMap((r) => {
+    const i = images[r.sku_id];
+    if (!i) return [];
+    return [
+      {
+        key: `${r.outlet_id}-${r.sku_id}`,
+        sku: r.sku_id,
+        name: r.sku_name,
+        src: i.src,
+        cm: i.height_cm,
+        aspect: i.aspect ?? i.w / i.h,
+        kzt: r.amount_kzt,
+        units: r.units,
+        p: r.p_ok ?? null,
+        scout: !!r.scout,
+        outlet: r.outlet_id,
+        type: r.outlet_type,
+        risk: r.risk_kzt ?? null,
+        why: r.reason,
+      },
+    ];
+  });
+}

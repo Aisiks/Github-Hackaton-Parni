@@ -6,7 +6,8 @@ import { toLite } from "@/components/shared/plan-row";
 import { fmtKg, fmtKzt, fmtQty, fmtUnits, plural } from "@/components/shared/format";
 import { Shelf } from "@/components/shelf/shelf";
 import { ShelfHead } from "@/components/shelf/shelf-head";
-import { deadPack, newPack, packs, swapPack } from "@/components/shelf/items";
+import { deadPack, gondolaItems, packs, swapPack } from "@/components/shelf/items";
+import { Gondola } from "@/components/shelf/gondola";
 import { CurrentTable, DeadList } from "./rep-lists";
 
 export const dynamicParams = false;
@@ -34,7 +35,7 @@ export default async function RepPage({ params }: PageProps<"/rep/[id]">) {
   const nScout = rep.new.filter((r) => r.scout).length;
   const guarantee = t.guarantee;
 
-  const newShelf = packs(rep.new.map((r) => newPack(r, images)));
+  const newShelf = gondolaItems(rep.new, images);
 
   const swaps = getSwaps()?.by_rep[rep.rep_id] ?? [];
   const swapShelf = packs(swaps.map((s) => swapPack(s, images)));
@@ -90,9 +91,9 @@ export default async function RepPage({ params }: PageProps<"/rep/[id]">) {
         {newShelf.length > 0 ? (
           <section aria-labelledby="sh-new" className="rack-level">
             <ShelfHead id="sh-new" title="Поставить">
-              {newShelf.length} {plural(newShelf.length, ["пачка", "пачки", "пачек"])} — по одной на постановку. Белый пунктирный ценник — проба.
+              {newShelf.length} {plural(newShelf.length, ["постановка", "постановки", "постановок"])}: по три пачки на товар, проба — одна пачка с белым пунктирным ценником. Нажмите на пачку — шанс, сумма и почему.
             </ShelfHead>
-            <Shelf items={newShelf} label="Поставить: новые постановки" />
+            <Gondola items={newShelf} label="Поставить: новые постановки" />
           </section>
         ) : null}
 

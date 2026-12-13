@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getRep, getReps, getSkuImages, readJsonOptional } from "@/lib/data";
-import { Shelf } from "@/components/shelf/shelf";
 import { HomeFeatures } from "@/components/home/features";
-import { newPack, packs } from "@/components/shelf/items";
+import { gondolaItems } from "@/components/shelf/items";
+import { Gondola } from "@/components/shelf/gondola";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RepsTable } from "@/components/shared/reps-table";
 import { fmtKzt, fmtQty, plural } from "@/components/shared/format";
@@ -17,7 +17,7 @@ export default function Home() {
   const plan = getRep(first.rep_id);
   const newRows = plan ? [...plan.new].sort((a, b) => b.amount_kzt - a.amount_kzt) : [];
   const images = getSkuImages();
-  const heroShelf = packs(newRows.map((r) => newPack(r, images)));
+  const heroShelf = gondolaItems(newRows, images);
 
   const newTotal = reps.reduce((s, r) => s + r.totals.new.amount_kzt, 0);
   const nOutlets = readJsonOptional<unknown[]>("outlets.json")?.length;
@@ -72,7 +72,7 @@ export default function Home() {
             </h2>
             <p className="text-sm text-muted-foreground">Нажмите на пачку: на обороте шанс, сумма и почему.</p>
           </div>
-          <Shelf items={heroShelf} label={`Полка ${first.rep_name}: ${heroShelf.length} новых постановок`} drop eager />
+          <Gondola items={heroShelf} label={`Полка ${first.rep_name}: ${heroShelf.length} новых постановок`} />
         </section>
       ) : null}
 
