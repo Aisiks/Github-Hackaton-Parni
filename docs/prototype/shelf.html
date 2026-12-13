@@ -1,0 +1,79 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Полка — эталон</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@600;800&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111316;--muted:#5b626a;--tag:#FFD400;--tagInk:#2b2400;--wall:#e9ebee;--board:#fbfbfc;--rail:#c9ced4;--red:#E2231A}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 "Fira Sans",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:32px 24px 64px}
+h2{font:800 34px/1 "Fira Sans Extra Condensed",sans-serif;margin:0 0 6px;letter-spacing:.2px}
+.sub{color:var(--muted);margin:0 0 20px}
+/* стеллаж */
+.gondola{position:relative;border-radius:6px;padding:18px 18px 0;
+ background:
+  radial-gradient(120% 60% at 50% -10%,rgba(255,255,255,.9),rgba(255,255,255,0) 60%),
+  radial-gradient(circle at 1px 1px,rgba(0,0,0,.07) 1px,transparent 1.4px) 0 0/14px 14px,
+  linear-gradient(#f1f2f4,#e3e6ea);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.06), inset 14px 0 18px -14px rgba(0,0,0,.18), inset -14px 0 18px -14px rgba(0,0,0,.18)}
+.row{position:relative;display:flex;align-items:flex-end;gap:14px;height:300px;padding:0 10px;overflow:visible}
+.row+.row{margin-top:0}
+.board{position:relative;height:16px;margin:0 -18px;background:linear-gradient(#ffffff,#eef0f2);
+ box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 14px -8px rgba(0,0,0,.25)}
+.rail{position:relative;height:38px;margin:0 -18px 22px;background:linear-gradient(#d7dbe0,#c3c8ce);border-top:1px solid #b5bbc2;border-bottom:1px solid #aab0b7}
+.group{position:relative;display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+.facings{display:flex;align-items:flex-end;gap:2px;cursor:pointer;outline:none}
+.facings img{display:block;width:auto;filter:drop-shadow(0 6px 5px rgba(0,0,0,.18));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.facings img:nth-child(2){filter:brightness(.95) drop-shadow(0 6px 5px rgba(0,0,0,.18))}
+.facings img:nth-child(3){filter:brightness(.9) drop-shadow(0 6px 5px rgba(0,0,0,.18))}
+.facings:hover img:first-child,.facings:focus-visible img:first-child{transform:translateY(-10px) rotate(-1.5deg)}
+.facings:focus-visible{outline:3px solid #111;outline-offset:6px;border-radius:4px}
+.tag{position:absolute;left:50%;transform:translateX(-50%);bottom:-46px;min-width:112px;background:var(--tag);color:var(--tagInk);
+ padding:3px 8px 4px;border-radius:2px;box-shadow:0 1px 0 rgba(0,0,0,.15);text-align:left;white-space:nowrap;z-index:2}
+.tag b{display:block;font:800 22px/1 "Fira Sans Extra Condensed",sans-serif;color:#000}
+.tag small{display:block;font-size:11px;line-height:1.2}
+.tag.scout{background:#fff;border:1.5px dashed #000}
+.p{height:3px;background:rgba(0,0,0,.15);margin:3px 0 2px}.p i{display:block;height:3px;background:#000}
+/* этикетка */
+.label{position:fixed;top:50%;right:32px;transform:translate(24px,-50%);opacity:0;pointer-events:none;
+ width:320px;background:#fff;border-radius:8px;padding:18px 20px;box-shadow:0 24px 60px -16px rgba(0,0,0,.45);
+ transition:opacity .2s,transform .32s cubic-bezier(.2,.8,.2,1);z-index:5}
+.group.open .label{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+.group.open .facings img:first-child{transform:translateY(-26px) rotate(-3deg) scale(1.06);position:relative;z-index:4}
+.group.open{z-index:4}
+@media (max-width:700px){.label{top:auto;bottom:0;right:0;left:0;width:auto;border-radius:12px 12px 0 0;transform:translateY(100%)}.group.open .label{transform:translateY(0)}}
+.label h4{margin:0 0 2px;font:600 15px/1.25 "Fira Sans"}
+.label .k{font:800 34px/1 "Fira Sans Extra Condensed";margin:6px 0 2px}
+.label .meta{color:var(--muted);font-size:13px}
+.label .risk{margin-top:8px;font-size:13px;color:#8a4b00}
+.label .why{margin-top:8px;font-size:13px}
+.shade{position:fixed;inset:0;background:rgba(17,19,22,.18);opacity:0;pointer-events:none;transition:opacity .2s;z-index:1}
+body.has-open .shade{opacity:1}
+@media (max-width:700px){.row{height:220px;overflow-x:auto;scroll-snap-type:x mandatory}.group{scroll-snap-align:start}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="shade"></div>
+<div class="wrap"><h2>Полка Айгерим</h2><p class="sub">15 новых товаров на декабрь. Нажмите на пачку — на обороте шанс, сумма и почему.</p>
+<div class="gondola" id="g"></div></div>
+<script>
+const ITEMS=[{"sku": "S37", "name": "Корм для собак сухой 1 кг", "kzt": 287658, "units": 152.2, "p": 0.99, "scout": false, "outlet": "O2947", "type": "сеть", "risk": 11340.0, "why": "~152 шт/мес — так берут похожие сети после постановки; партия 6 шт уйдёт за ~1 дн.", "cm": 32, "aspect": 0.662}, {"sku": "S18", "name": "Набор конфет 200 г", "kzt": 283620, "units": 97.8, "p": 0.99, "scout": false, "outlet": "O2947", "type": "сеть", "risk": 17400.0, "why": "~98 шт/мес — так берут похожие сети после постановки; партия 6 шт уйдёт за ~2 дн.", "cm": 20, "aspect": 0.806}, {"sku": "S36", "name": "Корм для собак влажный 100 г", "kzt": 200690, "units": 573.4, "p": 0.99, "scout": false, "outlet": "O2624", "type": "сеть", "risk": 8400.0, "why": "~573 шт/мес — так берут похожие сети после постановки; партия 24 шт уйдёт за ~1 дн.", "cm": 15, "aspect": 0.688}, {"sku": "S37", "name": "Корм для собак сухой 1 кг", "kzt": 194670, "units": 103.0, "p": 0.99, "scout": false, "outlet": "O2664", "type": "сеть", "risk": 11340.0, "why": "~103 шт/мес — так берут похожие сети после постановки; партия 6 шт уйдёт за ~2 дн.", "cm": 32, "aspect": 0.662}, {"sku": "S36", "name": "Корм для собак влажный 100 г", "kzt": 145670, "units": 416.2, "p": 0.99, "scout": false, "outlet": "O2947", "type": "сеть", "risk": 8400.0, "why": "~416 шт/мес — так берут похожие сети после постановки; партия 24 шт уйдёт за ~2 дн.", "cm": 15, "aspect": 0.688}, {"sku": "S36", "name": "Корм для собак влажный 100 г", "kzt": 134225, "units": 383.5, "p": 0.99, "scout": false, "outlet": "O2664", "type": "сеть", "risk": 8400.0, "why": "~384 шт/мес — так берут похожие сети после постановки; партия 24 шт уйдёт за ~2 дн.", "cm": 15, "aspect": 0.688}, {"sku": "S26", "name": "Вода питьевая 0,5 л", "kzt": 121011, "units": 636.9, "p": 0.99, "scout": false, "outlet": "O2624", "type": "сеть", "risk": 2280.0, "why": "~637 шт/мес — так берут похожие сети после постановки; партия 12 шт уйдёт за ~1 дн.", "cm": 21, "aspect": 0.32}, {"sku": "S03", "name": "Батончик карамельный 40 г", "kzt": 99715, "units": 284.9, "p": 0.99, "scout": false, "outlet": "O2947", "type": "сеть", "risk": 8400.0, "why": "~285 шт/мес — так берут похожие сети после постановки; партия 24 шт уйдёт за ~3 дн.", "cm": 13, "aspect": 0.548}, {"sku": "S16", "name": "Шоколад пористый 80 г", "kzt": 97825, "units": 150.5, "p": 0.99, "scout": false, "outlet": "O2624", "type": "сеть", "risk": 7800.0, "why": "~151 шт/мес — так берут похожие сети после постановки; партия 12 шт уйдёт за ~2 дн.", "cm": 17, "aspect": 0.566}, {"sku": "S40", "name": "Наполнитель для кошачьего туалета 5 л", "kzt": 72116, "units": 48.4, "p": 0.99, "scout": false, "outlet": "O1474", "type": "супермаркет", "risk": 5960.0, "why": "~48 шт/мес — так берут похожие супермаркеты после постановки; партия 4 шт уйдёт за ~2 дн.", "cm": 42, "aspect": 0.706}, {"sku": "S05", "name": "Жевательная резинка мятная 14 г", "kzt": 58916, "units": 226.6, "p": 0.99, "scout": false, "outlet": "O1210", "type": "АЗС", "risk": 7800.0, "why": "~227 шт/мес — так берут похожие АЗС после постановки; партия 30 шт уйдёт за ~4 дн.", "cm": 7, "aspect": 0.667}, {"sku": "S19", "name": "Энергетик 0,45 л", "kzt": 55185, "units": 84.9, "p": 0.99, "scout": false, "outlet": "O0581", "type": "продуктовый", "risk": 7800.0, "why": "~85 шт/мес — так берут похожие продуктовые после постановки; партия 12 шт уйдёт за ~4 дн.", "cm": 17, "aspect": 0.375}, {"sku": "S35", "name": "Корм для кошек сухой 400 г", "kzt": 51084, "units": 39.6, "p": 0.99, "scout": false, "outlet": "O1474", "type": "супермаркет", "risk": 7740.0, "why": "~40 шт/мес — так берут похожие супермаркеты после постановки; партия 6 шт уйдёт за ~5 дн.", "cm": 25, "aspect": 0.667}, {"sku": "S28", "name": "Чипсы 150 г", "kzt": 8840, "units": 10.4, "p": 0.799, "scout": true, "outlet": "O2894", "type": "продуктовый", "risk": 10200.0, "why": "Разведка: здесь модель не уверена. Привезти 12 шт; нет дозаказа за 3 недели — забрать", "cm": 28, "aspect": 0.731}, {"sku": "S30", "name": "Орешки солёные 50 г", "kzt": 8477, "units": 17.3, "p": 0.799, "scout": true, "outlet": "O1774", "type": "супермаркет", "risk": 9800.0, "why": "Разведка: здесь модель не уверена. Привезти 20 шт; нет дозаказа за 3 недели — забрать", "cm": 15, "aspect": 0.72}];
+const IMG='../../web/public/img/sku/';
+const fmt=n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
+function h(cm){return Math.max(110,Math.min(270,70+6*cm))}
+// раскладка по рядам по ширине
+const W=1180, rows=[[]]; let used=0;
+ITEMS.forEach(it=>{const face=it.scout?1:3; const w=face*h(it.cm)*it.aspect+(face-1)*2+14; if(used+w>W && rows.at(-1).length){rows.push([]);used=0} rows.at(-1).push(it); used+=w;});
+const g=document.getElementById('g');
+rows.forEach((row,ri)=>{const r=document.createElement('div');r.className='row';
+ row.forEach(it=>{const face=it.scout?1:3,H=h(it.cm);
+  const el=document.createElement('div');el.className='group';
+  el.innerHTML=`<div class="label" role="dialog" aria-label="${it.name}"><h4>${it.name}</h4><div class="meta">${it.outlet}, ${it.type}</div>
+   <div class="k">+${fmt(it.kzt)} ₸</div><div class="meta">в месяц, ${fmt(it.units)} шт</div>
+   <div class="p" style="margin-top:8px"><i style="width:${Math.round(it.p*100)}%"></i></div><div class="meta">шанс продать партию за 2 месяца — ${Math.round(it.p*100)}%</div>
+   <div class="risk">Не уйдёт — заморозим ${fmt(it.risk)} ₸</div><div class="why">${it.why}</div></div>
+   <div class="facings" tabindex="0" role="button" aria-expanded="false">${Array.from({length:face},()=>`<img src="${IMG+it.sku}.webp" alt="${it.name}" style="height:${H}px" loading="${ri<2?"eager":"lazy"}" decoding="async">`).join('')}</div>
+   <div class="tag ${it.scout?'scout':''}"><b>+${fmt(it.kzt)} ₸</b><div class="p"><i style="width:${Math.round(it.p*100)}%"></i></div><small>${it.scout?'проба':'шанс '+Math.round(it.p*100)+'%'}, ${it.outlet}</small></div>`;
+  r.appendChild(el);});
+ g.appendChild(r); const b=document.createElement('div');b.className='board';g.appendChild(b); const rl=document.createElement('div');rl.className='rail';g.appendChild(rl);});
+function closeAll(){document.querySelectorAll('.group.open').forEach(x=>{x.classList.remove('open');x.querySelector('.facings').setAttribute('aria-expanded','false')});document.body.classList.remove('has-open')}
+g.addEventListener('click',e=>{const f=e.target.closest('.facings'); if(!f) return; const grp=f.parentElement; const was=grp.classList.contains('open'); closeAll(); if(!was){grp.classList.add('open');f.setAttribute('aria-expanded','true');document.body.classList.add('has-open')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll(); if(e.key==='Enter'&&e.target.classList.contains('facings'))e.target.click()});
+document.querySelector('.shade').addEventListener('click',closeAll);
+</script></body></html>
