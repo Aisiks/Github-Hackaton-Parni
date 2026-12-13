@@ -154,3 +154,22 @@ export type Guarantee = {
   expected_sales_kzt: number;
   worst_case_kzt: number;
 };
+
+/** model_quality.json → tp_backtest: «машина времени» по постановкам ТП июнь–сентябрь */
+export type TpBacktestThreshold = {
+  kept_n: number;
+  dead_share: number;
+  frozen_avoided_kzt: number;
+  frozen_avoided_share: number;
+  sales_kept_share: number;
+};
+export type TpBacktest = {
+  n: number;
+  dead_share_tp: number;
+  frozen_kzt_tp: number;
+  sales2m_kzt_tp: number;
+  note?: string;
+} & Record<`th${string}`, TpBacktestThreshold>;
+
+/** model_quality.json → p_ok_calibration: обещанный шанс против факта */
+export type CalibrationBin = { bin: string; n: number; promised: number; actual: number };

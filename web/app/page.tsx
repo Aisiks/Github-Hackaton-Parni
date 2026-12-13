@@ -1,21 +1,11 @@
 import Link from "next/link";
 import { getRep, getReps, getSkuImages, readJsonOptional } from "@/lib/data";
 import { Shelf } from "@/components/shelf/shelf";
+import { HomeFeatures } from "@/components/home/features";
 import { newPack, packs } from "@/components/shelf/items";
-import { getInsights } from "@/lib/insights";
 import { EmptyState } from "@/components/shared/empty-state";
-import { ShelfEdge } from "@/components/shared/plan-row";
 import { RepsTable } from "@/components/shared/reps-table";
-import { fmtKzt, fmtPct, fmtQty, plural } from "@/components/shared/format";
-
-/** ×1,641 → «×1,64» */
-function fmtTimes2(x: number) {
-  return `×${x.toFixed(2).replace(".", ",")}`;
-}
-/** 3.2 → «3,2» */
-function fmtNum1(x: number) {
-  return x.toFixed(1).replace(".", ",");
-}
+import { fmtKzt, fmtQty, plural } from "@/components/shared/format";
 
 export default function Home() {
   const reps = getReps();
@@ -32,31 +22,6 @@ export default function Home() {
   const newTotal = reps.reduce((s, r) => s + r.totals.new.amount_kzt, 0);
   const nOutlets = readJsonOptional<unknown[]>("outlets.json")?.length;
   const nSkus = readJsonOptional<unknown[]>("skus.json")?.length;
-  const { bias, backtest, forecast } = getInsights();
-
-  const insights = [
-    bias
-      ? {
-          big: `×${fmtNum1(bias.x)}`,
-          text: `Похожие точки врут: ${bias.group.toLowerCase()} в новой точке продаются в ${fmtNum1(bias.x)} раза хуже, чем там, где товар уже стоит.`,
-        }
-      : null,
-    backtest
-      ? {
-          big: fmtPct(backtest.starterWrong),
-          text:
-            `Правило «10 недель без заказа» зря снимает ${fmtPct(backtest.starterWrong)} позиций — их потом снова заказали` +
-            (backtest.oursWrong != null ? `; наше правило ошибается в ${(backtest.oursWrong * 100).toFixed(1).replace(".", ",")}%.` : "."),
-        }
-      : null,
-    forecast
-      ? {
-          big: fmtTimes2(forecast.model),
-          text: `Во столько раз в среднем ошибается наш прогноз продаж в штуках; у стартового решения кейса — ${fmtTimes2(forecast.starter)}.`,
-        }
-      : null,
-  ].filter((x): x is { big: string; text: string } => x != null);
-
   return (
     <>
       {/* HERO: магазин у дома, поверх — сумма Айгерим на ценнике */}
@@ -111,26 +76,8 @@ export default function Home() {
         </section>
       ) : null}
 
-      {/* ТРИ ИНСАЙТА: строки между кромками полки */}
-      {insights.length > 0 ? (
-        <section aria-labelledby="insights" className="mt-16 sm:mt-20">
-          <h2 id="insights" className="mb-4 text-2xl sm:text-[28px]">
-            Что мы нашли в данных
-          </h2>
-          <ul>
-            {insights.map((it) => (
-              <li key={it.big}>
-                <ShelfEdge />
-                <div className="grid items-baseline gap-x-8 gap-y-1 py-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:py-7">
-                  <div className="font-display text-[64px] leading-none sm:text-[88px]">{it.big}</div>
-                  <p className="max-w-2xl text-lg text-pretty sm:text-xl">{it.text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <ShelfEdge />
-        </section>
-      ) : null}
+      {/* ЧЕТЫРЕ ФИШКИ: полки-витрины, по фразе и большой цифре */}
+      <HomeFeatures repId={first.rep_id} />
 
       {/* ВСЕ ТП: плотная таблица */}
       <section aria-labelledby="reps" className="mt-16 sm:mt-20">
